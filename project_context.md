@@ -14,7 +14,7 @@ Drop this file into the root of your `chinese-song-translations` repository so A
 - **Antigravity:** Handles UI/UX changes, new features, refactoring, and pushing commits to `main` on GitHub (which automatically redeploys GitHub Pages).
 
 ## 3. User Preferences & UI Rules
-- **Theme:** Default to **dark mode** (`<html lang="en" class="dark">` with Tailwind `darkMode: 'class'`), keeping a light/dark toggle in the header.
+- **Theme:** Default to **dark mode** (`<html lang="en" class="dark">` with Tailwind `darkMode: 'class'`), keeping the Dark/Light mode toggle and Sheet Sync pinned in the sidebar footer.
 - **Line Order:** Always display **Simplified Chinese → Pinyin → English** (Pinyin strictly in between Chinese and English in both Study View and Table View).
 - **Mobile & Desktop Shortcuts:** Maintain PWA/home-screen meta tags (`apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`, `theme-color`) and keep the **✨ Ask Gemini** button accessible on both mobile and desktop headers.
 - **Browser Safety:** Avoid `alert()`, `confirm()`, and `prompt()` (use in-page modals and toasts instead). Keep `localStorage` calls wrapped in `try/catch` and preserve clipboard `execCommand('copy')` fallback.
