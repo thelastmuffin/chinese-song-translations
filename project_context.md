@@ -91,6 +91,8 @@ function doGet(e) {
 - `chinese_song_translations_sync_url_v1` — User's deployed Google Apps Script `/exec` URL.
 - `chinese_song_translations_cover_cache_v1` — Cached auto-fetched album cover URLs keyed by song `id`.
 - `chinese_song_translations_sidebar_v1` — `'collapsed'` or `'open'` for desktop sidebar minimize state.
+- `chinese_song_translations_recent_v1` — Array of up to 6 recently opened song IDs for the Recently Viewed strip.
+- `chinese_song_translations_sync_mirror_v1` — `'true'` or `'false'` controlling whether songs removed from Google Sheets are cleaned up on sync (default `'true'`).
 
 ### Song Object Shape
 ```json
@@ -122,20 +124,20 @@ function doGet(e) {
 ```
 
 ## 6. Current Features to Preserve
-- Main Song Navigation screen (compact album-cover card grid: 3 per row on mobile, 5 per row on desktop, plus a **By Album** cover-only view that opens a tracklist on click, a **✨ Discover** recommendations tab with personalized & Mandopop essentials picks, Album dropdown filter, live search, singer/tag/favorites filters, and sort) as the home view, plus hash history (`#song/<id>`) for browser/Android Back button support
-- Collapsible sidebar on both mobile and desktop (`#sidebar`, `#sidebarToggleBtn`, `#collapseSidebarDesktopBtn`, `#mobileBackdrop`) with compact song thumbnails, Library Home & Discover shortcuts, active album filter banner, and bottom-pinned **Sheet Sync** + **Dark/Light Mode** controls
+- Main Song Navigation screen (compact album-cover card grid: 3 per row on mobile, 5 per row on desktop, plus a **By Album** cover-only view that opens a tracklist on click, a **✨ Discover** recommendations tab with personalized & Mandopop essentials picks, a **★ Saved** tab for bookmarked lines & tap-to-reveal flashcards, a **Recently Viewed** strip, Album dropdown filter, live search with lyric-match snippets and auto-jump, singer/tag/favorites filters, and sort) as the home view, plus hash history (`#song/<id>`) for browser/Android Back button support
+- Collapsible sidebar on both mobile and desktop (`#sidebar`, `#sidebarToggleBtn`, `#collapseSidebarDesktopBtn`, `#mobileBackdrop`) with compact song thumbnails, Library Home, Discover & Saved Lines shortcuts, active album filter banner, and bottom-pinned **Sheet Sync** (with 1-tap refresh) + **Dark/Light Mode** controls
 - Red & yellow **乐♪** logo (`logo.svg`, `icon-192.png`, `icon-512.png`, `manifest.json`) wired into the header, favicon, and PWA shortcuts
-- Top header featuring clickable Home brand and primary **✨ Ask Gemini** modal with **`Single Song` | `Full Album` | `Get Recs`** modes (configurable 3 / 5 / 10 tracks per batch for full albums, defaulting to 10; plus 1-tap **`✨ Retranslate`** on every song page that instructs Gemini to overwrite that `songId`'s rows cleanly; auto-copy & open Gemini chat for Android & Windows; Import/Export removed)
+- Top header featuring clickable Home brand and primary **✨ Ask Gemini** modal with **`Single Song` | `Full Album` | `Get Recs`** modes (configurable 3 / 5 / 10 tracks per batch for full albums, defaulting to 10; plus 1-tap **`✨ Retranslate`** on every song page and **`✨ Explain`** on every lyric line; auto-copy & open Gemini chat for Android & Windows; Import/Export removed)
 - Clickable artist names across Song Reader, Album view, Home cards, and Discover opening an **Artist Explorer** modal (in-library songs, live iTunes Search popular tracks with 1-tap YouTube Music / Translate buttons, and direct YouTube Music artist link)
-- "Similar Songs to Explore" recommendation strip at the bottom of every Song Reader page
+- "Similar Songs to Explore" recommendation strip and Prev/Next song navigation (top & bottom) on every Song Reader page
 - Album covers / song thumbnails visible on the navigation grid, song reader header (with ambient blur backdrop), and sidebar — auto-fetched via iTunes Search JSONP with `coverUrl` override and stylized gradient fallbacks
 - YouTube Music quick-play links on every song card, album tracklist row, and song reader page — uses explicit `ytMusicUrl` if provided or auto-generates a `https://music.youtube.com/search?q=...` deep link (opens YouTube Music app on Android & web on Windows)
-- Study View (stacked cards: Chinese → Pinyin → English) and Table View (3 columns)
-- Language layer toggles (`中文`, `Pinyin`, `English`) with at-least-one-visible guard
+- Study View (stacked cards: Chinese → Pinyin → English) and Table View (3 columns + Study actions), sticky reading controls toolbar (`#readerToolbar`) with quick presets (`Full`, `Sing-Along`, `Hanzi Only`), floating Sing-Along **Auto-Scroll** bar with Screen Wake Lock (`#singAlongBar`), and desktop keyboard shortcuts (`/`, `←`/`→`, `1`/`2`/`3`, `Space`, `Esc`)
+- Language layer toggles (`中文`, `Pinyin`, `English`) with at-least-one-visible guard and **tap-to-peek** per line when any layer is hidden
 - Font size controls (`A-`, `A`, `A+`) and section jump pills
-- Click-any-line study bookmarking
+- Click-any-line study bookmarking, Mandarin Web Speech TTS (`1×` and `0.75×`), and Saved Lines Study List / Flashcards deck
 - Edit / Delete song modals (plus manual add option inside Ask Gemini modal) and Copy Markdown
-- Sheet Sync modal (auto-sync on load, `fetch` + JSONP fallback, Test URL button, Copy Apps Script button)
+- Sheet Sync modal (auto-sync on load and on tab return from Gemini, 1-tap quick sync, `fetch` + JSONP fallback, `?sync=` shareable Copy Setup Link, Sheet deletion cleanup toggle, Test URL button, Copy Apps Script button)
 
 ## 7. Pre-Loaded Songs (Verified Sources)
 1. **Sun Yanzi (孙燕姿) — 《原来你什么都不要》 (Nothing You Want)**, *Start (自选集)*, 2002 — [KKBOX](https://www.kkbox.com/sg/en/song/8rITqbZ059bDR-Rdwg)

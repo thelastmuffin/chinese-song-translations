@@ -70,6 +70,41 @@
         pointer-events: none;
       }
     }
+    :where(a:any-link, button, input, select, textarea):focus-visible {
+      outline: 2px solid #6366f1;
+      outline-offset: 2px;
+    }
+    [role="toolbar"] button {
+      min-block-size: 28px;
+      min-inline-size: 28px;
+    }
+    @media (pointer: coarse) {
+      [role="toolbar"] button {
+        min-block-size: 36px;
+        min-inline-size: 36px;
+      }
+    }
+    .no-scrollbar {
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    @keyframes lyricJumpPulse {
+      0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.55); }
+      60% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.15); }
+      100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+    }
+    .lyric-jump-pulse {
+      animation: lyricJumpPulse 1.4s ease-out 1;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-200">
@@ -163,6 +198,13 @@
             <span class="truncate">Discover &amp; Recommendations</span>
           </span>
         </button>
+        <button id="sidebarSavedLinesBtn" type="button" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent">
+          <span class="inline-flex items-center gap-2 truncate">
+            <span class="text-amber-500 dark:text-amber-400">★</span>
+            <span class="truncate">Saved Lines &amp; Flashcards</span>
+          </span>
+          <span id="sidebarSavedCountPill" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 shrink-0">0</span>
+        </button>
       </div>
 
       <!-- Search & Sort -->
@@ -217,10 +259,17 @@
       <!-- Sidebar Settings Footer: Sheet Sync + Dark/Light Mode -->
       <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 space-y-2 shrink-0">
         <div class="grid grid-cols-2 gap-2">
-          <button id="syncSettingsBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition">
-            <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-            <span id="syncBtnLabel" class="truncate">Sheet Sync</span>
-          </button>
+          <div class="flex items-stretch gap-1 min-w-0">
+            <button id="syncSettingsBtn" type="button" class="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+              <span id="syncBtnLabel" class="truncate">Sheet Sync</span>
+            </button>
+            <button id="quickSyncBtn" type="button" title="Sync now from Google Sheet" aria-label="Sync now from Google Sheet" class="hidden inline-flex items-center justify-center w-8 shrink-0 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+              <svg id="quickSyncIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
           <button id="themeToggleBtn" type="button" aria-label="Toggle dark or light mode" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition">
             <span id="themeToggleIcon">☀️</span>
             <span id="themeToggleLabel" class="truncate">Light Mode</span>
@@ -450,9 +499,18 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <button id="saveAndSyncBtn" type="button" class="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-sm transition">Save &amp; Sync Now</button>
+          <button id="copySyncSetupLinkBtn" type="button" class="px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg transition">Copy Setup Link</button>
           <button id="testSyncUrlBtn" type="button" class="px-3 py-2 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg transition">Test URL ↗</button>
           <button id="clearSyncUrlBtn" type="button" class="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">Disconnect</button>
         </div>
+
+        <label for="syncMirrorDeletionsCheckbox" class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 cursor-pointer">
+          <input id="syncMirrorDeletionsCheckbox" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <strong class="font-semibold text-slate-800 dark:text-slate-100">Clean up songs deleted from Google Sheet</strong><br />
+            Automatically removes previously Sheet-synced songs that are no longer in the Sheet (manually added songs are always kept). Also auto-syncs when returning from Gemini.
+          </span>
+        </label>
 
         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
           <div class="flex items-center justify-between">
@@ -491,8 +549,32 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
+  <!-- Floating Sing-Along Auto-Scroll Bar -->
+  <div id="singAlongBar" role="region" aria-label="Sing-along auto-scroll controls" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[94vw] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl px-3.5 py-2 flex items-center gap-2.5 sm:gap-3">
+    <button id="singAlongPlayBtn" type="button" aria-pressed="false" aria-label="Start or pause auto-scroll" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition shrink-0">
+      <span id="singAlongPlayIcon" aria-hidden="true">▶</span>
+      <span id="singAlongPlayLabel">Scroll</span>
+    </button>
+    <div class="flex items-center gap-2 min-w-0">
+      <label for="singAlongSpeedRange" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0 hidden sm:inline">Speed</label>
+      <input id="singAlongSpeedRange" type="range" min="12" max="90" step="2" value="34" aria-label="Auto-scroll speed" class="w-24 sm:w-28 accent-indigo-600 cursor-pointer" />
+      <span id="singAlongSpeedLabel" class="text-[11px] font-mono text-slate-600 dark:text-slate-300 w-9 text-right shrink-0">1.0×</span>
+    </div>
+    <span id="wakeLockBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40 shrink-0" title="Screen Wake Lock status"></span>
+    <button id="closeSingAlongBtn" type="button" aria-label="Close sing-along bar" title="Close auto-scroll" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 transition">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Toast Notification Region -->
+  <div id="toastRegion" role="region" aria-label="Notifications" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col items-end gap-2 max-w-[92vw]">
+    <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 max-w-full">
+      <span id="toastText" class="truncate"></span>
+      <button id="toastActionBtn" type="button" class="hidden shrink-0 px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white transition"></button>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -501,6 +583,8 @@
       const SYNC_URL_KEY = 'chinese_song_translations_sync_url_v1';
       const COVER_CACHE_KEY = 'chinese_song_translations_cover_cache_v1';
       const SIDEBAR_COLLAPSED_KEY = 'chinese_song_translations_sidebar_v1';
+      const RECENT_SONGS_KEY = 'chinese_song_translations_recent_v1';
+      const SYNC_MIRROR_KEY = 'chinese_song_translations_sync_mirror_v1';
       const GEMINI_CHAT_URL = 'https://gemini.google.com/app/472a44fdf6af0b15';
 
       const APPS_SCRIPT_CODE = [
@@ -855,6 +939,66 @@
         }
       }
 
+      function loadRecentSongs() {
+        try {
+          const raw = localStorage.getItem(RECENT_SONGS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed.filter((id) => typeof id === 'string').slice(0, 8);
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        return [];
+      }
+
+      function saveRecentSongs(ids) {
+        try {
+          localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify((ids || []).slice(0, 8)));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      function loadSyncMirrorSetting() {
+        try {
+          const val = localStorage.getItem(SYNC_MIRROR_KEY);
+          if (val === 'false') return false;
+        } catch (e) {
+          // Ignore storage errors
+        }
+        return true;
+      }
+
+      function saveSyncMirrorSetting(enabled) {
+        try {
+          localStorage.setItem(SYNC_MIRROR_KEY, enabled ? 'true' : 'false');
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      function readSyncUrlFromQuery() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const candidate = (params.get('sync') || '').trim();
+          if (candidate && candidate.startsWith('https://')) {
+            saveSyncUrl(candidate);
+            params.delete('sync');
+            const qs = params.toString();
+            const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+            history.replaceState(null, '', cleanUrl);
+            return candidate;
+          }
+        } catch (e) {
+          // Ignore URL parsing errors
+        }
+        return '';
+      }
+
+      const BUILTIN_SONG_IDS = new Set(INITIAL_SONGS.map((s) => s.id));
+      const querySyncUrl = readSyncUrlFromQuery();
+
       const DISCOVER_CATALOG = [
         { id: 'rec-sun-yanzi-yu-jian', titleZh: '遇见', titleEn: 'Encounter', singer: 'Sun Yanzi', singerZh: '孙燕姿', album: 'The Moment', year: 2003, tags: ['Ballad', 'Nostalgic', 'Mandopop'], mood: 'Classic', note: 'Iconic piano ballad by Sun Yanzi about fate and timing.' },
         { id: 'rec-sun-yanzi-tian-hei-hei', titleZh: '天黑黑', titleEn: 'Cloudy Day', singer: 'Sun Yanzi', singerZh: '孙燕姿', album: 'Yan Zi (孙燕姿)', year: 2000, tags: ['Ballad', 'Nostalgic', 'Acoustic'], mood: 'Classic', note: 'Her debut classic weaving a childhood folk rhyme into adulthood.' },
@@ -894,27 +1038,45 @@
       const state = {
         songs: loadSongs(),
         theme: loadTheme(),
-        syncUrl: loadSyncUrl(),
+        syncUrl: querySyncUrl || loadSyncUrl(),
+        syncMirrorDeletions: loadSyncMirrorSetting(),
         sidebarCollapsed: loadSidebarCollapsed(),
+        recentSongIds: loadRecentSongs(),
         selectedSongId: null, // null = Main Song Navigation screen
         searchQuery: '',
         selectedSinger: 'ALL',
         selectedTag: 'ALL',
         selectedAlbum: 'ALL',
         sortBy: 'recent',
-        homeLayout: 'grid', // 'grid' | 'albums' | 'discover'
+        homeLayout: 'grid', // 'grid' | 'albums' | 'discover' | 'saved'
         discoverMood: 'ALL',
         discoverShuffleSeed: 0,
+        savedViewMode: 'list', // 'list' | 'flashcards'
+        savedSongFilter: 'ALL',
+        flashcardIndex: 0,
+        flashcardRevealMode: 'hanzi', // 'hanzi' | 'english' | 'all'
+        flashcardRevealed: false,
+        flashcardOrderSeed: 0,
         viewMode: 'stacked',
         showZh: true,
         showPy: true,
         showEn: true,
         fontSize: 'md',
+        peekedLines: new Set(),
+        pendingScrollLineKey: null,
         pendingDeleteId: null,
-        geminiRequestMode: 'song', // 'song' | 'album' | 'recs' | 'fix'
+        geminiRequestMode: 'song', // 'song' | 'album' | 'recs' | 'fix' | 'explain'
         geminiAlbumBatchSize: 10,
         geminiFixTarget: null,
-        geminiPromptEdited: false
+        geminiExplainTarget: null,
+        geminiPromptEdited: false,
+        pendingSyncAfterGemini: false,
+        lastSyncAt: 0,
+        isSyncing: false,
+        singAlongOpen: false,
+        singAlongPlaying: false,
+        singAlongSpeed: 34,
+        speakingLineKey: null
       };
 
       // Parse initial URL hash (#song/<id>) so deep links & back button work smoothly
@@ -927,8 +1089,77 @@
         return null;
       }
 
-      function setSelectedSong(songId, pushHash) {
+      function recordRecentSong(songId) {
+        if (!songId) return;
+        const next = [songId, ...state.recentSongIds.filter((id) => id !== songId)].slice(0, 6);
+        state.recentSongIds = next;
+        saveRecentSongs(next);
+      }
+
+      function updateDocumentTitle() {
+        if (state.selectedSongId) {
+          const song = state.songs.find((s) => s.id === state.selectedSongId);
+          if (song) {
+            document.title = `《${song.titleZh}》 — ${song.singer} | Chinese Song Translations`;
+            return;
+          }
+        }
+        if (state.homeLayout === 'discover') {
+          document.title = 'Discover | Chinese Song Translations';
+        } else if (state.homeLayout === 'saved') {
+          document.title = 'Saved Lines & Flashcards | Chinese Song Translations';
+        } else if (state.homeLayout === 'albums') {
+          document.title = 'Albums | Chinese Song Translations';
+        } else {
+          document.title = 'Chinese Song Translations Library';
+        }
+      }
+
+      function findFirstMatchingLyricKey(song, query) {
+        const q = (query || '').trim().toLowerCase();
+        if (!q || !song || !Array.isArray(song.sections)) return null;
+        for (let sIdx = 0; sIdx < song.sections.length; sIdx++) {
+          const lines = song.sections[sIdx].lines || [];
+          for (let lIdx = 0; lIdx < lines.length; lIdx++) {
+            const l = lines[lIdx];
+            if (
+              (l.zh || '').toLowerCase().includes(q) ||
+              (l.py || '').toLowerCase().includes(q) ||
+              (l.en || '').toLowerCase().includes(q)
+            ) {
+              return { key: `${sIdx}-${lIdx}`, line: l, sectionName: song.sections[sIdx].name || '' };
+            }
+          }
+        }
+        return null;
+      }
+
+      function setSelectedSong(songId, pushHash, scrollLineKey) {
+        const prevId = state.selectedSongId;
         state.selectedSongId = songId || null;
+        if (prevId !== state.selectedSongId) {
+          state.peekedLines = new Set();
+          stopSpeech();
+          if (!state.selectedSongId) {
+            closeSingAlongBar();
+          } else {
+            pauseSingAlong();
+          }
+        }
+        if (state.selectedSongId) {
+          recordRecentSong(state.selectedSongId);
+          if (scrollLineKey) {
+            state.pendingScrollLineKey = scrollLineKey;
+          } else if (state.searchQuery.trim()) {
+            const s = state.songs.find((item) => item.id === state.selectedSongId);
+            const match = findFirstMatchingLyricKey(s, state.searchQuery);
+            state.pendingScrollLineKey = match ? match.key : null;
+          } else {
+            state.pendingScrollLineKey = null;
+          }
+        } else {
+          state.pendingScrollLineKey = null;
+        }
         if (pushHash !== false) {
           const targetHash = state.selectedSongId ? '#song/' + encodeURIComponent(state.selectedSongId) : '';
           if (window.location.hash !== targetHash) {
@@ -943,15 +1174,21 @@
             }
           }
         }
+        updateDocumentTitle();
       }
 
       state.selectedSongId = readSongIdFromHash();
+      if (state.selectedSongId) {
+        recordRecentSong(state.selectedSongId);
+      }
 
       // DOM elements
       const brandHomeBtn = document.getElementById('brandHomeBtn');
       const sidebarHomeBtn = document.getElementById('sidebarHomeBtn');
       const sidebarDiscoverBtn = document.getElementById('sidebarDiscoverBtn');
+      const sidebarSavedLinesBtn = document.getElementById('sidebarSavedLinesBtn');
       const sidebarSongCountPill = document.getElementById('sidebarSongCountPill');
+      const sidebarSavedCountPill = document.getElementById('sidebarSavedCountPill');
       const askGeminiBtn = document.getElementById('askGeminiBtn');
       const askGeminiModal = document.getElementById('askGeminiModal');
       const closeGeminiModalBtn = document.getElementById('closeGeminiModalBtn');
@@ -980,6 +1217,8 @@
       const syncModalAskGeminiBtn = document.getElementById('syncModalAskGeminiBtn');
 
       const syncSettingsBtn = document.getElementById('syncSettingsBtn');
+      const quickSyncBtn = document.getElementById('quickSyncBtn');
+      const quickSyncIcon = document.getElementById('quickSyncIcon');
       const syncDot = document.getElementById('syncDot');
       const syncBtnLabel = document.getElementById('syncBtnLabel');
       const syncModal = document.getElementById('syncModal');
@@ -987,8 +1226,10 @@
       const syncUrlInput = document.getElementById('syncUrlInput');
       const syncStatusText = document.getElementById('syncStatusText');
       const saveAndSyncBtn = document.getElementById('saveAndSyncBtn');
+      const copySyncSetupLinkBtn = document.getElementById('copySyncSetupLinkBtn');
       const testSyncUrlBtn = document.getElementById('testSyncUrlBtn');
       const clearSyncUrlBtn = document.getElementById('clearSyncUrlBtn');
+      const syncMirrorDeletionsCheckbox = document.getElementById('syncMirrorDeletionsCheckbox');
       const copyAppsScriptBtn = document.getElementById('copyAppsScriptBtn');
       const appsScriptPreview = document.getElementById('appsScriptPreview');
       const themeToggleBtn = document.getElementById('themeToggleBtn');
@@ -1020,7 +1261,17 @@
       const deleteModalText = document.getElementById('deleteModalText');
       const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
       const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+      const singAlongBar = document.getElementById('singAlongBar');
+      const singAlongPlayBtn = document.getElementById('singAlongPlayBtn');
+      const singAlongPlayIcon = document.getElementById('singAlongPlayIcon');
+      const singAlongPlayLabel = document.getElementById('singAlongPlayLabel');
+      const singAlongSpeedRange = document.getElementById('singAlongSpeedRange');
+      const singAlongSpeedLabel = document.getElementById('singAlongSpeedLabel');
+      const wakeLockBadge = document.getElementById('wakeLockBadge');
+      const closeSingAlongBtn = document.getElementById('closeSingAlongBtn');
       const toastEl = document.getElementById('toast');
+      const toastTextEl = document.getElementById('toastText');
+      const toastActionBtn = document.getElementById('toastActionBtn');
 
       function applyTheme() {
         const isDark = state.theme === 'dark';
@@ -1032,15 +1283,280 @@
       }
 
       let toastTimer = null;
-      function showToast(msg) {
-        toastEl.textContent = msg;
+      let toastActionCallback = null;
+      function hideToast() {
+        toastEl.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        toastEl.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        toastActionCallback = null;
+      }
+      function showToast(msg, actionLabel, actionCb) {
+        toastTextEl.textContent = msg;
+        if (actionLabel && typeof actionCb === 'function') {
+          toastActionCallback = actionCb;
+          toastActionBtn.textContent = actionLabel;
+          toastActionBtn.classList.remove('hidden');
+          toastEl.classList.add('pointer-events-auto');
+          toastEl.classList.remove('pointer-events-none');
+        } else {
+          toastActionCallback = null;
+          toastActionBtn.classList.add('hidden');
+          toastEl.classList.add('pointer-events-none');
+          toastEl.classList.remove('pointer-events-auto');
+        }
         toastEl.classList.remove('opacity-0', 'translate-y-2');
         toastEl.classList.add('opacity-100', 'translate-y-0');
+        try {
+          if (typeof document.ariaNotify === 'function') {
+            document.ariaNotify(actionLabel ? `${msg}. Actions available.` : msg);
+          }
+        } catch (e) {
+          // Ignore unsupported ariaNotify
+        }
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toastEl.classList.add('opacity-0', 'translate-y-2');
-          toastEl.classList.remove('opacity-100', 'translate-y-0');
-        }, 2800);
+        const duration = actionLabel ? 5200 : 2800;
+        const scheduleHide = () => {
+          toastTimer = setTimeout(() => {
+            if (document.activeElement === toastActionBtn) {
+              scheduleHide();
+              return;
+            }
+            hideToast();
+          }, duration);
+        };
+        scheduleHide();
+      }
+      toastActionBtn.addEventListener('click', () => {
+        const cb = toastActionCallback;
+        hideToast();
+        if (cb) cb();
+      });
+
+      // Mandarin Text-to-Speech (Web Speech API)
+      function isSpeechSupported() {
+        return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+      }
+
+      function pickMandarinVoice() {
+        if (!isSpeechSupported()) return null;
+        try {
+          const voices = window.speechSynthesis.getVoices() || [];
+          return (
+            voices.find((v) => /^zh[-_]CN/i.test(v.lang)) ||
+            voices.find((v) => /^zh[-_]TW/i.test(v.lang)) ||
+            voices.find((v) => /^zh/i.test(v.lang)) ||
+            null
+          );
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function updateSpeakingIndicators() {
+        document.querySelectorAll('.speak-line-btn').forEach((btn) => {
+          const btnKey = btn.getAttribute('data-speak-id');
+          const active = Boolean(state.speakingLineKey && state.speakingLineKey === btnKey);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.classList.toggle('bg-indigo-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-indigo-600', active);
+        });
+      }
+
+      function stopSpeech() {
+        state.speakingLineKey = null;
+        if (isSpeechSupported()) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (e) {
+            // Ignore speech errors
+          }
+        }
+        updateSpeakingIndicators();
+      }
+
+      function speakChineseLine(text, rate, btnKey) {
+        const clean = (text || '').trim();
+        if (!clean) return;
+        if (!isSpeechSupported()) {
+          showToast('Speech playback is not supported in this browser');
+          return;
+        }
+        if (state.speakingLineKey && state.speakingLineKey === btnKey) {
+          stopSpeech();
+          return;
+        }
+        stopSpeech();
+        try {
+          const utter = new SpeechSynthesisUtterance(clean);
+          utter.lang = 'zh-CN';
+          utter.rate = rate || 1;
+          const voice = pickMandarinVoice();
+          if (voice) utter.voice = voice;
+          state.speakingLineKey = btnKey;
+          updateSpeakingIndicators();
+          utter.onend = () => {
+            if (state.speakingLineKey === btnKey) {
+              state.speakingLineKey = null;
+              updateSpeakingIndicators();
+            }
+          };
+          utter.onerror = () => {
+            if (state.speakingLineKey === btnKey) {
+              state.speakingLineKey = null;
+              updateSpeakingIndicators();
+            }
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          state.speakingLineKey = null;
+          updateSpeakingIndicators();
+          showToast('Unable to play Mandarin audio');
+        }
+      }
+
+      // Sing-Along Auto-Scroll & Screen Wake Lock
+      let autoScrollRaf = null;
+      let autoScrollLastTs = 0;
+      let wakeLockSentinel = null;
+
+      function updateWakeLockBadge(active) {
+        if (!wakeLockBadge) return;
+        if (active) {
+          wakeLockBadge.textContent = '🔒 Awake';
+          wakeLockBadge.classList.remove('hidden');
+          wakeLockBadge.classList.add('sm:inline-flex');
+        } else {
+          wakeLockBadge.textContent = '';
+          wakeLockBadge.classList.add('hidden');
+        }
+      }
+
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator) || !navigator.wakeLock || !navigator.wakeLock.request) {
+          updateWakeLockBadge(false);
+          return;
+        }
+        try {
+          if (wakeLockSentinel && !wakeLockSentinel.released) return;
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          updateWakeLockBadge(true);
+          wakeLockSentinel.addEventListener('release', () => {
+            updateWakeLockBadge(false);
+          });
+        } catch (e) {
+          updateWakeLockBadge(false);
+        }
+      }
+
+      async function releaseWakeLock() {
+        try {
+          if (wakeLockSentinel && !wakeLockSentinel.released) {
+            await wakeLockSentinel.release();
+          }
+        } catch (e) {
+          // Ignore wake lock errors
+        }
+        wakeLockSentinel = null;
+        updateWakeLockBadge(false);
+      }
+
+      function updateSingAlongUI() {
+        singAlongBar.classList.toggle('hidden', !state.singAlongOpen);
+        singAlongPlayBtn.setAttribute('aria-pressed', state.singAlongPlaying ? 'true' : 'false');
+        singAlongPlayIcon.textContent = state.singAlongPlaying ? '⏸' : '▶';
+        singAlongPlayLabel.textContent = state.singAlongPlaying ? 'Pause' : 'Scroll';
+        const mult = (state.singAlongSpeed / 34).toFixed(1);
+        singAlongSpeedLabel.textContent = `${mult}×`;
+        singAlongSpeedRange.value = String(state.singAlongSpeed);
+        const toolbarBtn = document.getElementById('toggleSingAlongBtn');
+        if (toolbarBtn) {
+          toolbarBtn.setAttribute('aria-pressed', state.singAlongOpen ? 'true' : 'false');
+          toolbarBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border transition ' + (
+            state.singAlongOpen
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-500/50 text-emerald-700 dark:text-emerald-300'
+              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
+          );
+        }
+      }
+
+      function stepAutoScroll(ts) {
+        if (!state.singAlongPlaying || !state.singAlongOpen) {
+          autoScrollRaf = null;
+          return;
+        }
+        if (autoScrollLastTs > 0) {
+          const dt = Math.min((ts - autoScrollLastTs) / 1000, 0.1);
+          const deltaPx = state.singAlongSpeed * dt;
+          window.scrollBy(0, deltaPx);
+          const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 4);
+          if (atBottom) {
+            pauseSingAlong();
+            showToast('Reached end of lyrics');
+            return;
+          }
+        }
+        autoScrollLastTs = ts;
+        autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+      }
+
+      function startSingAlong() {
+        state.singAlongOpen = true;
+        state.singAlongPlaying = true;
+        autoScrollLastTs = 0;
+        requestWakeLock();
+        updateSingAlongUI();
+        if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+      }
+
+      function pauseSingAlong() {
+        state.singAlongPlaying = false;
+        if (autoScrollRaf) {
+          cancelAnimationFrame(autoScrollRaf);
+          autoScrollRaf = null;
+        }
+        releaseWakeLock();
+        updateSingAlongUI();
+      }
+
+      function openSingAlongBar() {
+        if (state.singAlongOpen) {
+          closeSingAlongBar();
+          return;
+        }
+        startSingAlong();
+      }
+
+      function closeSingAlongBar() {
+        state.singAlongOpen = false;
+        pauseSingAlong();
+      }
+
+      // Roving tabindex fallback for role="toolbar" when native focusgroup is unsupported
+      function initToolbarKeyboardFallback(toolbarEl) {
+        if (!toolbarEl || 'focusGroup' in HTMLElement.prototype) return;
+        const items = Array.from(toolbarEl.querySelectorAll('button:not([hidden])'));
+        if (items.length === 0) return;
+        items.forEach((b, i) => { b.tabIndex = i === 0 ? 0 : -1; });
+        toolbarEl.addEventListener('focusin', (e) => {
+          if (items.includes(e.target)) {
+            items.forEach((b) => { b.tabIndex = b === e.target ? 0 : -1; });
+          }
+        });
+        toolbarEl.addEventListener('keydown', (e) => {
+          const idx = items.indexOf(document.activeElement);
+          if (idx < 0) return;
+          let nextIdx = -1;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % items.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + items.length) % items.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = items.length - 1;
+          if (nextIdx >= 0) {
+            e.preventDefault();
+            items.forEach((b, i) => { b.tabIndex = i === nextIdx ? 0 : -1; });
+            items[nextIdx].focus();
+          }
+        });
       }
 
       function escapeHtml(str) {
@@ -1323,11 +1839,24 @@
         });
       }
 
-      // Ask Gemini Prompt Builder (Single Song | Full Album | Personalized Recs | Fix/Retranslate)
+      // Ask Gemini Prompt Builder (Single Song | Full Album | Personalized Recs | Fix/Retranslate | Explain Line)
       function buildGeminiPrompt(titleInput, singerName, mode) {
         const activeMode = mode || state.geminiRequestMode || 'song';
         const cleanTitle = (titleInput || '').trim();
         const cleanSinger = (singerName || '').trim();
+        if (activeMode === 'explain' && state.geminiExplainTarget) {
+          const t = state.geminiExplainTarget;
+          const songLabel = [t.song.titleZh, t.song.titleEn].filter(Boolean).join(' / ');
+          const singerLabel = [t.song.singer, t.song.singerZh].filter(Boolean).join(' / ');
+          const focusPart = cleanTitle ? ` My specific question: ${cleanTitle}.` : '';
+          const levelPart = cleanSinger ? ` My Chinese level / preference: ${cleanSinger}.` : '';
+          const lineBlock = [
+            `Chinese: "${t.line.zh || ''}"`,
+            t.line.py ? `Pinyin: "${t.line.py}"` : '',
+            t.line.en ? `English: "${t.line.en}"` : ''
+          ].filter(Boolean).join('\n');
+          return `Please explain this Chinese lyric line from "${songLabel}" by ${singerLabel}:\n${lineBlock}\n\nBreak down the key vocabulary (with Pinyin & literal meaning), any idioms or grammar patterns, and the emotional/poetic nuance in the context of the song.${focusPart}${levelPart}`;
+        }
         if (activeMode === 'fix' && state.geminiFixTarget) {
           const t = state.geminiFixTarget;
           const songLabel = [t.titleZh, t.titleEn].filter(Boolean).join(' / ');
@@ -1379,7 +1908,16 @@
         geminiModeRecsBtn.className = mode === 'recs' ? activeCls : idleCls;
 
         geminiBatchRow.classList.toggle('hidden', mode !== 'album');
-        if (mode === 'fix' && state.geminiFixTarget) {
+        if (mode === 'explain' && state.geminiExplainTarget) {
+          const t = state.geminiExplainTarget;
+          geminiFixBanner.innerHTML = `<strong>Explaining line from <span class="font-zh">${escapeHtml(t.song.titleZh)}</span>:</strong> <span class="font-zh block mt-0.5 text-sm font-semibold">${escapeHtml(t.line.zh)}</span>`;
+          geminiFixBanner.classList.remove('hidden');
+          geminiTitleLabel.textContent = 'Specific question (optional)';
+          geminiSongInput.placeholder = 'e.g. why is 就 used here? / literal meaning';
+          geminiSingerLabel.textContent = 'Chinese level (optional)';
+          geminiSingerInput.placeholder = 'e.g. HSK 3 / beginner / intermediate';
+          geminiModeHint.innerHTML = 'Copies a study prompt for this exact lyric line — tap <strong>Paste</strong> in Gemini for a word-by-word breakdown.';
+        } else if (mode === 'fix' && state.geminiFixTarget) {
           const t = state.geminiFixTarget;
           geminiFixBanner.innerHTML = `<strong>Retranslating:</strong> <span class="font-zh">${escapeHtml(t.titleZh)}</span> (${escapeHtml(t.titleEn)}) · <code class="text-[11px] opacity-85">${escapeHtml(t.id)}</code>`;
           geminiFixBanner.classList.remove('hidden');
@@ -1387,7 +1925,7 @@
           geminiSongInput.placeholder = 'e.g. missing chorus, wrong lyrics, Pinyin error';
           geminiSingerLabel.textContent = 'Source URL / extra note (optional)';
           geminiSingerInput.placeholder = 'e.g. use KKBOX lyrics or album version';
-          geminiModeHint.innerHTML = 'Instructs Gemini to <strong>replace existing rows</strong> for this songId in your Google Sheet without duplicating verses. Reload or re-sync afterward.';
+          geminiModeHint.innerHTML = 'Instructs Gemini to <strong>replace existing rows</strong> for this songId in your Google Sheet without duplicating verses. Returning to this tab will auto-sync.';
         } else {
           geminiFixBanner.classList.add('hidden');
           geminiSingerLabel.textContent = 'Singer (optional)';
@@ -1425,20 +1963,29 @@
       function setGeminiRequestMode(mode) {
         state.geminiRequestMode = (mode === 'album' || mode === 'recs') ? mode : 'song';
         state.geminiFixTarget = null;
+        state.geminiExplainTarget = null;
         state.geminiPromptEdited = false;
         applyGeminiModeUI();
         geminiPromptTextarea.value = buildGeminiPrompt(geminiSongInput.value, geminiSingerInput.value, state.geminiRequestMode);
       }
 
-      function openAskGeminiModal(prefillTitle, prefillSinger, mode, fixSongObj) {
-        if (mode === 'fix' && fixSongObj) {
-          state.geminiRequestMode = 'fix';
-          state.geminiFixTarget = fixSongObj;
+      function openAskGeminiModal(prefillTitle, prefillSinger, mode, contextObj) {
+        if (mode === 'explain' && contextObj && contextObj.song && contextObj.line) {
+          state.geminiRequestMode = 'explain';
+          state.geminiExplainTarget = contextObj;
+          state.geminiFixTarget = null;
           geminiSongInput.value = '';
-          geminiSingerInput.value = fixSongObj.sourceUrl || '';
+          geminiSingerInput.value = '';
+        } else if (mode === 'fix' && contextObj) {
+          state.geminiRequestMode = 'fix';
+          state.geminiFixTarget = contextObj;
+          state.geminiExplainTarget = null;
+          geminiSongInput.value = '';
+          geminiSingerInput.value = contextObj.sourceUrl || '';
         } else {
           state.geminiRequestMode = (mode === 'album' || mode === 'recs') ? mode : 'song';
           state.geminiFixTarget = null;
+          state.geminiExplainTarget = null;
           geminiSongInput.value = prefillTitle || '';
           geminiSingerInput.value = prefillSinger || '';
         }
@@ -1558,15 +2105,43 @@
         return html;
       }
 
+      function getAllSavedLines() {
+        const items = [];
+        state.songs.forEach((song) => {
+          const keys = Array.isArray(song.bookmarkedLines) ? song.bookmarkedLines : [];
+          keys.forEach((key) => {
+            const parts = String(key).split('-');
+            const sIdx = Number(parts[0]);
+            const lIdx = Number(parts[1]);
+            const sec = song.sections && song.sections[sIdx];
+            const line = sec && sec.lines && sec.lines[lIdx];
+            if (line) {
+              items.push({
+                id: `${song.id}::${key}`,
+                songId: song.id,
+                lineKey: key,
+                sectionName: sec.name || 'Lyrics',
+                song,
+                line
+              });
+            }
+          });
+        });
+        return items;
+      }
+
       function renderSidebar() {
         const stats = getSingerAndTagStats();
         const singerTotal = stats.singers.length;
+        const totalSaved = getAllSavedLines().length;
         headerSubtitle.textContent = `${state.songs.length} ${state.songs.length === 1 ? 'song' : 'songs'} · ${singerTotal} ${singerTotal === 1 ? 'singer' : 'singers'}`;
         singerCountBadge.textContent = `${singerTotal} total`;
         sidebarSongCountPill.textContent = String(state.songs.length);
+        if (sidebarSavedCountPill) sidebarSavedCountPill.textContent = String(totalSaved);
 
-        const isHome = !state.selectedSongId && state.homeLayout !== 'discover';
+        const isHome = !state.selectedSongId && state.homeLayout !== 'discover' && state.homeLayout !== 'saved';
         const isDiscover = !state.selectedSongId && state.homeLayout === 'discover';
+        const isSaved = !state.selectedSongId && state.homeLayout === 'saved';
         sidebarHomeBtn.className = 'flex-1 min-w-0 flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition ' + (
           isHome
             ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/40'
@@ -1577,6 +2152,13 @@
             ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/40'
             : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
         );
+        if (sidebarSavedLinesBtn) {
+          sidebarSavedLinesBtn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition ' + (
+            isSaved
+              ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-500/40'
+              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
+          );
+        }
 
         singerFiltersEl.innerHTML = buildSingerChipsHtml(stats);
         tagFiltersEl.innerHTML = buildTagChipsHtml(stats);
@@ -1600,9 +2182,14 @@
           return;
         }
 
+        const activeQuery = state.searchQuery.trim();
         songListEl.innerHTML = filtered.map((song) => {
           const isSelected = song.id === state.selectedSongId;
           const totalLines = (song.sections || []).reduce((acc, s) => acc + s.lines.length, 0);
+          const lyricMatch = activeQuery ? findFirstMatchingLyricKey(song, activeQuery) : null;
+          const snippetHtml = lyricMatch
+            ? `<p class="mt-1.5 px-2 py-1 rounded-md bg-indigo-50/80 dark:bg-indigo-950/50 text-[11px] text-indigo-700 dark:text-indigo-300 truncate font-zh" title="${escapeHtml(lyricMatch.line.zh + ' — ' + lyricMatch.line.en)}">♪ ${escapeHtml(lyricMatch.line.zh || lyricMatch.line.en)}</p>`
+            : '';
           return `
             <div data-song-id="${escapeHtml(song.id)}" class="song-card group cursor-pointer rounded-xl p-2.5 border transition ${isSelected ? 'bg-indigo-50/70 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-500/50 shadow-sm' : 'bg-white dark:bg-slate-900 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:border-slate-200 dark:hover:border-slate-700'}">
               <div class="flex items-start gap-2.5">
@@ -1625,6 +2212,7 @@
                   </div>
                 </div>
               </div>
+              ${snippetHtml}
               <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100/80 dark:border-slate-800">
                 <div class="flex flex-wrap gap-1">
                   ${(song.tags || []).slice(0, 2).map((t) => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">${escapeHtml(t)}</span>`).join('')}
@@ -1651,9 +2239,14 @@
           `;
         }
 
+        const activeQuery = state.searchQuery.trim();
         return filtered.map((song) => {
           const bookmarkedCount = Array.isArray(song.bookmarkedLines) ? song.bookmarkedLines.length : 0;
           const ytUrl = getSongYtMusicUrl(song);
+          const lyricMatch = activeQuery ? findFirstMatchingLyricKey(song, activeQuery) : null;
+          const matchSnippet = lyricMatch
+            ? `<p class="mt-1 px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-[10px] text-indigo-700 dark:text-indigo-300 truncate font-zh" title="${escapeHtml(lyricMatch.line.zh + ' — ' + lyricMatch.line.en)}">♪ ${escapeHtml(lyricMatch.line.zh || lyricMatch.line.en)}</p>`
+            : '';
           return `
             <article data-song-id="${escapeHtml(song.id)}" class="home-song-card group cursor-pointer bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-500/60 hover:-translate-y-0.5 transition-all duration-200 flex flex-col">
               <!-- Compact Album Cover Thumbnail -->
@@ -1680,6 +2273,7 @@
                   <h3 class="font-zh text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug">${escapeHtml(song.titleZh)}</h3>
                   <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate leading-snug">${escapeHtml(song.titleEn)}</p>
                   <button type="button" data-artist="${escapeHtml(song.singer)}" data-artist-zh="${escapeHtml(song.singerZh || '')}" class="artist-trigger-btn sm:hidden block max-w-full text-[10px] text-indigo-600 dark:text-indigo-400 font-medium truncate mt-0.5 hover:underline text-left">${escapeHtml(song.singerZh || song.singer)}</button>
+                  ${matchSnippet}
                 </div>
 
                 <div class="hidden sm:flex items-center justify-between gap-1 pt-1.5 border-t border-slate-100 dark:border-slate-800/90">
@@ -2278,8 +2872,227 @@
         }
       }
 
+      function getFilteredSavedLines() {
+        let items = getAllSavedLines();
+        if (state.savedSongFilter !== 'ALL') {
+          items = items.filter((item) => item.songId === state.savedSongFilter);
+        }
+        if (state.flashcardOrderSeed > 0 && items.length > 1) {
+          const copy = items.slice();
+          let seed = state.flashcardOrderSeed * 9301 + 49297;
+          for (let i = copy.length - 1; i > 0; i--) {
+            seed = (seed * 16807) % 2147483647;
+            const j = seed % (i + 1);
+            const tmp = copy[i];
+            copy[i] = copy[j];
+            copy[j] = tmp;
+          }
+          return copy;
+        }
+        return items;
+      }
+
+      function buildSavedLinesViewHtml() {
+        const allItems = getAllSavedLines();
+        if (allItems.length === 0) {
+          return `
+            <div class="text-center py-14 px-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-500 dark:text-amber-400 flex items-center justify-center text-2xl">★</div>
+              <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">No saved lines yet</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">Open any song and tap a lyric line (or its ★ star) to highlight &amp; bookmark it. Your saved lines will appear here as a study list and flashcard deck.</p>
+              <button id="savedBrowseSongsBtn" type="button" class="mt-2 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition">Browse Songs</button>
+            </div>
+          `;
+        }
+
+        // Songs that have at least one saved line
+        const songsWithSaved = [];
+        const seenSongIds = new Set();
+        allItems.forEach((it) => {
+          if (!seenSongIds.has(it.songId)) {
+            seenSongIds.add(it.songId);
+            songsWithSaved.push(it.song);
+          }
+        });
+        if (state.savedSongFilter !== 'ALL' && !seenSongIds.has(state.savedSongFilter)) {
+          state.savedSongFilter = 'ALL';
+        }
+
+        const items = getFilteredSavedLines();
+        const songFilterOptions = [
+          `<option value="ALL" ${state.savedSongFilter === 'ALL' ? 'selected' : ''}>All Songs (${allItems.length} lines)</option>`,
+          ...songsWithSaved.map((s) => {
+            const cnt = allItems.filter((i) => i.songId === s.id).length;
+            return `<option value="${escapeHtml(s.id)}" ${state.savedSongFilter === s.id ? 'selected' : ''}>${escapeHtml(s.titleZh)} — ${escapeHtml(s.singer)} (${cnt})</option>`;
+          })
+        ].join('');
+
+        const controlsHtml = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                <button type="button" data-saved-mode="list" class="saved-mode-btn px-3 py-1.5 text-xs font-medium rounded-md transition ${state.savedViewMode === 'list' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">Study List</button>
+                <button type="button" data-saved-mode="flashcards" class="saved-mode-btn px-3 py-1.5 text-xs font-medium rounded-md transition ${state.savedViewMode === 'flashcards' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">Flashcards</button>
+              </div>
+              <select id="savedSongFilterSelect" aria-label="Filter saved lines by song" class="text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-500 max-w-[260px]">
+                ${songFilterOptions}
+              </select>
+            </div>
+            ${state.savedViewMode === 'flashcards' ? `
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                  <button type="button" data-fc-mode="hanzi" class="fc-mode-btn px-2.5 py-1 text-[11px] font-medium rounded-md transition ${state.flashcardRevealMode === 'hanzi' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}">Hanzi → Reveal</button>
+                  <button type="button" data-fc-mode="english" class="fc-mode-btn px-2.5 py-1 text-[11px] font-medium rounded-md transition ${state.flashcardRevealMode === 'english' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}">English → Reveal</button>
+                  <button type="button" data-fc-mode="all" class="fc-mode-btn px-2.5 py-1 text-[11px] font-medium rounded-md transition ${state.flashcardRevealMode === 'all' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}">Show All</button>
+                </div>
+                <button id="shuffleFlashcardsBtn" type="button" class="px-2.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg transition">🔀 Shuffle</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        if (state.savedViewMode === 'flashcards') {
+          const safeIdx = Math.max(0, Math.min(state.flashcardIndex, items.length - 1));
+          state.flashcardIndex = safeIdx;
+          const card = items[safeIdx];
+          const showAll = state.flashcardRevealMode === 'all' || state.flashcardRevealed;
+          const showZh = showAll || state.flashcardRevealMode === 'hanzi';
+          const showPy = showAll;
+          const showEn = showAll || state.flashcardRevealMode === 'english';
+          const speakKey = `fc-${card.id}`;
+
+          return `
+            ${controlsHtml}
+            <div class="max-w-2xl mx-auto space-y-4">
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                  <button type="button" data-jump-song-id="${escapeHtml(card.songId)}" data-jump-line-key="${escapeHtml(card.lineKey)}" class="saved-jump-btn inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-w-0">
+                    <span class="font-zh truncate">${escapeHtml(card.song.titleZh)}</span>
+                    <span class="text-slate-400 dark:text-slate-500 font-normal shrink-0">· ${escapeHtml(card.song.singer)} · ${escapeHtml(card.sectionName)}</span>
+                  </button>
+                  <span class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${safeIdx + 1} / ${items.length}</span>
+                </div>
+
+                <!-- Flashcard Face: Strictly Simplified Chinese → Pinyin → English -->
+                <div id="flashcardBody" class="p-6 sm:p-10 min-h-[240px] flex flex-col items-center justify-center text-center space-y-3 cursor-pointer select-none">
+                  ${showZh
+                    ? `<p lang="zh-Hans" class="font-zh text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(card.line.zh)}</p>`
+                    : `<p class="text-xs uppercase tracking-wider text-slate-400 dark:text-slate-500 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5">Simplified Chinese hidden — tap to reveal</p>`
+                  }
+                  ${showPy
+                    ? `<p class="text-base sm:text-lg font-medium text-indigo-600 dark:text-indigo-300 tracking-wide">${escapeHtml(card.line.py)}</p>`
+                    : `<p class="text-xs text-slate-400 dark:text-slate-500">${showZh ? 'Tap card or press Space to reveal Pinyin &amp; English' : ''}</p>`
+                  }
+                  ${showEn
+                    ? `<p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">${escapeHtml(card.line.en)}</p>`
+                    : ''
+                  }
+                </div>
+
+                <!-- Flashcard Actions -->
+                <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${isSpeechSupported() ? `
+                      <button type="button" data-speak-text="${escapeHtml(card.line.zh)}" data-speak-rate="1" data-speak-id="${escapeHtml(speakKey)}-1" aria-pressed="false" aria-label="Listen to Mandarin line" class="speak-line-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition">🔊 Speak</button>
+                      <button type="button" data-speak-text="${escapeHtml(card.line.zh)}" data-speak-rate="0.72" data-speak-id="${escapeHtml(speakKey)}-slow" aria-pressed="false" aria-label="Listen slowly in Mandarin" class="speak-line-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition">🐢 0.75×</button>
+                    ` : ''}
+                    <button type="button" data-explain-song-id="${escapeHtml(card.songId)}" data-explain-line-key="${escapeHtml(card.lineKey)}" class="explain-line-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">✨ Explain</button>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    ${state.flashcardRevealMode !== 'all' ? `
+                      <button id="flashcardRevealBtn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">${state.flashcardRevealed ? 'Hide Answer' : 'Reveal Answer'}</button>
+                    ` : ''}
+                    <button type="button" data-unsave-song-id="${escapeHtml(card.songId)}" data-unsave-line-key="${escapeHtml(card.lineKey)}" class="unsave-line-btn px-2.5 py-1.5 text-xs font-medium rounded-lg text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition" title="Remove from Saved Lines">★ Remove</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-3">
+                <button id="flashcardPrevBtn" type="button" class="px-4 py-2 text-xs sm:text-sm font-medium rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm">← Previous</button>
+                <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">Tip: Space to reveal · ← / → to switch cards</span>
+                <button id="flashcardNextBtn" type="button" class="px-4 py-2 text-xs sm:text-sm font-medium rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm">Next →</button>
+              </div>
+            </div>
+          `;
+        }
+
+        // Study List View
+        const cardsHtml = items.map((item) => {
+          const speakKey = `saved-${item.id}`;
+          return `
+            <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm hover:border-amber-300 dark:hover:border-amber-500/50 transition space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <button type="button" data-jump-song-id="${escapeHtml(item.songId)}" data-jump-line-key="${escapeHtml(item.lineKey)}" class="saved-jump-btn inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-w-0">
+                  <span class="font-zh truncate">${escapeHtml(item.song.titleZh)}</span>
+                  <span class="text-slate-400 dark:text-slate-500 font-normal truncate">(${escapeHtml(item.song.titleEn)}) · ${escapeHtml(item.song.singer)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">${escapeHtml(item.sectionName)}</span>
+                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${isSpeechSupported() ? `
+                    <button type="button" data-speak-text="${escapeHtml(item.line.zh)}" data-speak-rate="1" data-speak-id="${escapeHtml(speakKey)}-1" aria-pressed="false" title="Speak Mandarin (1×)" aria-label="Speak line in Mandarin" class="speak-line-btn px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">🔊</button>
+                    <button type="button" data-speak-text="${escapeHtml(item.line.zh)}" data-speak-rate="0.72" data-speak-id="${escapeHtml(speakKey)}-slow" aria-pressed="false" title="Speak slowly (0.75×)" aria-label="Speak line slowly in Mandarin" class="speak-line-btn px-1.5 py-1 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">0.75×</button>
+                  ` : ''}
+                  <button type="button" data-explain-song-id="${escapeHtml(item.songId)}" data-explain-line-key="${escapeHtml(item.lineKey)}" title="Ask Gemini to explain this line" aria-label="Ask Gemini to explain this line" class="explain-line-btn px-2 py-1 text-xs rounded-lg border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">✨</button>
+                  <button type="button" data-unsave-song-id="${escapeHtml(item.songId)}" data-unsave-line-key="${escapeHtml(item.lineKey)}" title="Remove saved line" aria-label="Remove saved line" class="unsave-line-btn px-2 py-1 text-xs rounded-lg text-amber-500 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition">★</button>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <p lang="zh-Hans" class="font-zh text-lg font-semibold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(item.line.zh)}</p>
+                <p class="text-sm font-medium text-indigo-600 dark:text-indigo-300 tracking-wide">${escapeHtml(item.line.py)}</p>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(item.line.en)}</p>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        return `
+          ${controlsHtml}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${cardsHtml}
+          </div>
+        `;
+      }
+
+      function buildRecentlyViewedHtml() {
+        const hasFilters = Boolean(
+          state.searchQuery.trim() ||
+          state.selectedSinger !== 'ALL' ||
+          state.selectedTag !== 'ALL' ||
+          state.selectedAlbum !== 'ALL'
+        );
+        if (state.homeLayout !== 'grid' || hasFilters) return '';
+        const songMap = new Map(state.songs.map((s) => [s.id, s]));
+        const recents = state.recentSongIds.map((id) => songMap.get(id)).filter(Boolean);
+        if (recents.length === 0) return '';
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recently Viewed</h3>
+              <button id="clearRecentSongsBtn" type="button" class="text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:underline transition">Clear</button>
+            </div>
+            <div class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${recents.map((song) => `
+                <button type="button" data-recent-song-id="${escapeHtml(song.id)}" class="recent-song-pill group flex items-center gap-2.5 p-1.5 pr-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/40 transition shrink-0 max-w-[220px] text-left">
+                  <div data-cover-song-id="${escapeHtml(song.id)}" class="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 ring-1 ring-black/10 dark:ring-white/10">
+                    ${buildCoverInnerHtml(song, 'sm')}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="font-zh text-xs font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${escapeHtml(song.titleZh)}</p>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(song.singer)}</p>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
       function renderHomeContent(containerEl, filtered) {
-        if (state.homeLayout === 'discover') {
+        if (state.homeLayout === 'saved') {
+          containerEl.className = 'space-y-4';
+          containerEl.innerHTML = buildSavedLinesViewHtml();
+        } else if (state.homeLayout === 'discover') {
           containerEl.className = 'space-y-6';
           containerEl.innerHTML = buildDiscoverViewHtml();
         } else if (state.homeLayout === 'albums') {
@@ -2298,6 +3111,10 @@
       }
 
       function buildHomeSummaryText(filtered) {
+        if (state.homeLayout === 'saved') {
+          const total = getAllSavedLines().length;
+          return `${total} saved ${total === 1 ? 'line' : 'lines'}`;
+        }
         if (state.homeLayout === 'discover') {
           const avail = DISCOVER_CATALOG.filter((item) => !isSongInLibrary(item.titleZh, item.titleEn)).length;
           return `${avail} curated picks`;
@@ -2313,6 +3130,21 @@
         const stats = getSingerAndTagStats();
         const filtered = getFilteredSongs();
         const isDiscover = state.homeLayout === 'discover';
+        const isSaved = state.homeLayout === 'saved';
+        const hideLibraryFilters = isDiscover || isSaved;
+        const totalSaved = getAllSavedLines().length;
+        const heroTitleText = isSaved
+          ? 'Saved Lines & Flashcards'
+          : isDiscover
+          ? 'Discover Chinese Music'
+          : 'Song Library';
+        const heroSubtitleText = isSaved
+          ? 'Review highlighted lyrics across your songs or quiz yourself with tap-to-reveal flashcards.'
+          : isDiscover
+          ? 'Recommendations based on your library plus essential Mandopop picks to explore.'
+          : 'Choose a song or browse by album to study Simplified Chinese, Pinyin, and English lyrics.';
+
+        updateDocumentTitle();
 
         // If Home shell is already mounted, update dynamic regions in-place to preserve search input focus
         const existingGrid = document.getElementById('homeSongGrid');
@@ -2327,14 +3159,16 @@
           const homeLibraryFiltersWrap = document.getElementById('homeLibraryFiltersWrap');
           const homeHeroTitle = document.getElementById('homeHeroTitle');
           const homeHeroSubtitle = document.getElementById('homeHeroSubtitle');
+          const recentStripWrap = document.getElementById('recentSongsStrip');
+          const savedTabBadge = document.getElementById('homeSavedTabBadge');
 
-          if (homeHeroTitle) homeHeroTitle.textContent = isDiscover ? 'Discover Chinese Music' : 'Song Library';
-          if (homeHeroSubtitle) {
-            homeHeroSubtitle.textContent = isDiscover
-              ? 'Recommendations based on your library plus essential Mandopop picks to explore.'
-              : 'Choose a song or browse by album to study Simplified Chinese, Pinyin, and English lyrics.';
+          if (homeHeroTitle) homeHeroTitle.textContent = heroTitleText;
+          if (homeHeroSubtitle) homeHeroSubtitle.textContent = heroSubtitleText;
+          if (homeLibraryFiltersWrap) homeLibraryFiltersWrap.classList.toggle('hidden', hideLibraryFilters);
+          if (savedTabBadge) {
+            savedTabBadge.textContent = totalSaved > 0 ? String(totalSaved) : '';
+            savedTabBadge.classList.toggle('hidden', totalSaved === 0);
           }
-          if (homeLibraryFiltersWrap) homeLibraryFiltersWrap.classList.toggle('hidden', isDiscover);
           if (homeSearchInput && homeSearchInput.value !== state.searchQuery) {
             homeSearchInput.value = state.searchQuery;
           }
@@ -2350,7 +3184,7 @@
           }
           document.querySelectorAll('.home-layout-btn').forEach((btn) => {
             const active = btn.getAttribute('data-home-layout') === state.homeLayout;
-            btn.className = 'home-layout-btn px-2.5 py-1 text-xs font-medium rounded-md transition ' + (
+            btn.className = 'home-layout-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition ' + (
               active
                 ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -2361,39 +3195,46 @@
           if (homeResultSummary) {
             homeResultSummary.textContent = buildHomeSummaryText(filtered);
           }
+          if (recentStripWrap) {
+            const recentHtml = buildRecentlyViewedHtml();
+            recentStripWrap.innerHTML = recentHtml;
+            recentStripWrap.classList.toggle('hidden', !recentHtml);
+          }
           renderHomeContent(existingGrid, filtered);
           return;
         }
 
+        const initialRecentHtml = buildRecentlyViewedHtml();
         mainReaderEl.innerHTML = `
           <div class="max-w-6xl mx-auto space-y-5 sm:space-y-6">
             <!-- Navigation Hero & Search Controls -->
             <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 id="homeHeroTitle" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">${isDiscover ? 'Discover Chinese Music' : 'Song Library'}</h2>
-                  <p id="homeHeroSubtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${isDiscover ? 'Recommendations based on your library plus essential Mandopop picks to explore.' : 'Choose a song or browse by album to study Simplified Chinese, Pinyin, and English lyrics.'}</p>
+                  <h2 id="homeHeroTitle" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">${heroTitleText}</h2>
+                  <p id="homeHeroSubtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${heroSubtitleText}</p>
                 </div>
                 <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 flex-wrap">
                   <div id="homeResultSummary" class="text-xs font-medium text-slate-500 dark:text-slate-400">
                     ${buildHomeSummaryText(filtered)}
                   </div>
-                  <!-- View Layout Toggle: Songs | By Album | Discover -->
-                  <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
-                    <button type="button" data-home-layout="grid" class="home-layout-btn px-2.5 py-1 text-xs font-medium rounded-md transition ${state.homeLayout === 'grid' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">Songs</button>
-                    <button type="button" data-home-layout="albums" class="home-layout-btn px-2.5 py-1 text-xs font-medium rounded-md transition ${state.homeLayout === 'albums' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">By Album</button>
-                    <button type="button" data-home-layout="discover" class="home-layout-btn px-2.5 py-1 text-xs font-medium rounded-md transition ${state.homeLayout === 'discover' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">✨ Discover</button>
+                  <!-- View Layout Toggle: Songs | By Album | Discover | Saved -->
+                  <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 overflow-x-auto no-scrollbar max-w-full">
+                    <button type="button" data-home-layout="grid" class="home-layout-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition ${state.homeLayout === 'grid' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">Songs</button>
+                    <button type="button" data-home-layout="albums" class="home-layout-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition ${state.homeLayout === 'albums' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">By Album</button>
+                    <button type="button" data-home-layout="discover" class="home-layout-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition ${state.homeLayout === 'discover' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">✨ Discover</button>
+                    <button type="button" data-home-layout="saved" class="home-layout-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition ${state.homeLayout === 'saved' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}"><span>★ Saved</span><span id="homeSavedTabBadge" class="${totalSaved > 0 ? '' : 'hidden'} text-[10px] px-1.5 py-0.2 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">${totalSaved > 0 ? totalSaved : ''}</span></button>
                   </div>
                 </div>
               </div>
 
-              <div id="homeLibraryFiltersWrap" class="${isDiscover ? 'hidden ' : ''}space-y-4">
+              <div id="homeLibraryFiltersWrap" class="${hideLibraryFilters ? 'hidden ' : ''}space-y-4">
                 <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2.5 sm:gap-3">
                   <div class="relative flex-1">
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.65 5.65a7.5 7.5 0 0011 11z" />
                     </svg>
-                    <input id="homeSearchInput" type="text" value="${escapeHtml(state.searchQuery)}" placeholder="Search songs, singers, albums, tags, or lyrics..." class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition" />
+                    <input id="homeSearchInput" type="text" value="${escapeHtml(state.searchQuery)}" placeholder="Search songs, singers, albums, tags, or lyrics... (press /)" class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-800 transition" />
                     <button id="homeClearSearchBtn" type="button" aria-label="Clear search" class="${state.searchQuery ? '' : 'hidden'} absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -2427,11 +3268,38 @@
               </div>
             </section>
 
-            <!-- Album Cover Song Grid / Album Groups / Discover -->
+            <!-- Recently Viewed Strip -->
+            <section id="recentSongsStrip" class="${initialRecentHtml ? '' : 'hidden'}">${initialRecentHtml}</section>
+
+            <!-- Album Cover Song Grid / Album Groups / Discover / Saved Lines -->
             <section id="homeSongGrid"></section>
           </div>
         `;
         renderHomeContent(document.getElementById('homeSongGrid'), filtered);
+      }
+
+      function getAdjacentSongs(song) {
+        let list = getFilteredSongs();
+        let idx = list.findIndex((s) => s.id === song.id);
+        if (idx < 0 || list.length <= 1) {
+          if (song.album && song.album.trim()) {
+            const albumTracks = state.songs.filter((s) => (s.album || '').trim() === song.album.trim());
+            if (albumTracks.length > 1) {
+              list = albumTracks;
+              idx = list.findIndex((s) => s.id === song.id);
+            }
+          }
+        }
+        if (idx < 0 || list.length <= 1) {
+          list = state.songs;
+          idx = list.findIndex((s) => s.id === song.id);
+        }
+        return {
+          prev: idx > 0 ? list[idx - 1] : null,
+          next: idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null,
+          index: idx,
+          total: list.length
+        };
       }
 
       function renderReader() {
@@ -2447,6 +3315,8 @@
           return;
         }
 
+        updateDocumentTitle();
+
         const sizeClasses = {
           sm: { zh: 'text-base', py: 'text-xs', en: 'text-xs' },
           md: { zh: 'text-lg', py: 'text-sm', en: 'text-sm' },
@@ -2456,12 +3326,25 @@
         const q = state.searchQuery.trim().toLowerCase();
         const bookmarked = new Set(song.bookmarkedLines || []);
         const coverUrl = getSongCoverUrl(song);
+        const anyLayerHidden = !state.showZh || !state.showPy || !state.showEn;
+        const speechOk = isSpeechSupported();
+        const adj = getAdjacentSongs(song);
+
+        const activePreset = (state.showZh && state.showPy && state.showEn)
+          ? 'full'
+          : (state.showZh && state.showPy && !state.showEn)
+          ? 'sing'
+          : (state.showZh && !state.showPy && !state.showEn)
+          ? 'hanzi'
+          : '';
 
         const sectionPills = (song.sections || []).map((sec, idx) => `
           <a href="#section-${idx}" class="section-jump px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-700 dark:hover:text-indigo-300 transition whitespace-nowrap">
             ${escapeHtml(sec.name)}
           </a>
         `).join('');
+
+        const visibleTableCols = (state.showZh ? 1 : 0) + (state.showPy ? 1 : 0) + (state.showEn ? 1 : 0) + 1;
 
         const sectionsHtml = (song.sections || []).map((sec, sIdx) => {
           let bodyHtml = '';
@@ -2471,15 +3354,17 @@
                 <table class="w-full text-left border-collapse">
                   <thead>
                     <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                      ${state.showZh ? '<th class="py-2.5 pr-4 font-semibold">Simplified Chinese</th>' : ''}
-                      ${state.showPy ? '<th class="py-2.5 px-4 font-semibold">Pinyin</th>' : ''}
-                      ${state.showEn ? '<th class="py-2.5 pl-4 font-semibold">English</th>' : ''}
+                      ${state.showZh ? '<th scope="col" class="py-2.5 pr-4 font-semibold">Simplified Chinese</th>' : ''}
+                      ${state.showPy ? '<th scope="col" class="py-2.5 px-4 font-semibold">Pinyin</th>' : ''}
+                      ${state.showEn ? '<th scope="col" class="py-2.5 px-4 font-semibold">English</th>' : ''}
+                      <th scope="col" class="py-2.5 pl-2 text-right font-semibold w-28">Study</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
                     ${sec.lines.map((line, lIdx) => {
                       const key = `${sIdx}-${lIdx}`;
                       const isBookmarked = bookmarked.has(key);
+                      const isPeeked = anyLayerHidden && state.peekedLines.has(key);
                       const isMatch = q && (
                         (line.zh || '').toLowerCase().includes(q) ||
                         (line.py || '').toLowerCase().includes(q) ||
@@ -2487,15 +3372,40 @@
                       );
                       const rowBg = isBookmarked
                         ? 'bg-amber-50/80 dark:bg-amber-950/40'
+                        : isPeeked
+                        ? 'bg-indigo-50/50 dark:bg-indigo-950/35'
                         : isMatch
                         ? 'bg-indigo-50/60 dark:bg-indigo-950/40'
                         : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50';
+                      const speakBase = `line-${song.id}-${key}`;
+                      const actionsHtml = `
+                        <div class="inline-flex items-center justify-end gap-1">
+                          ${speechOk ? `
+                            <button type="button" data-speak-text="${escapeHtml(line.zh)}" data-speak-rate="1" data-speak-id="${escapeHtml(speakBase)}-1" aria-pressed="false" title="Speak Mandarin" aria-label="Speak line in Mandarin" class="speak-line-btn px-1.5 py-1 text-[11px] rounded-md border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">🔊</button>
+                            <button type="button" data-speak-text="${escapeHtml(line.zh)}" data-speak-rate="0.72" data-speak-id="${escapeHtml(speakBase)}-slow" aria-pressed="false" title="Speak slowly (0.75×)" aria-label="Speak line slowly" class="speak-line-btn px-1 py-1 text-[10px] font-medium rounded-md border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition">0.75×</button>
+                          ` : ''}
+                          <button type="button" data-explain-song-id="${escapeHtml(song.id)}" data-explain-line-key="${key}" title="Ask Gemini to explain this line" aria-label="Ask Gemini to explain this line" class="explain-line-btn px-1.5 py-1 text-[11px] rounded-md border border-indigo-200/80 dark:border-indigo-500/40 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">✨</button>
+                          <button type="button" data-bookmark-line-key="${key}" aria-pressed="${isBookmarked ? 'true' : 'false'}" title="${isBookmarked ? 'Remove bookmark' : 'Bookmark line'}" aria-label="${isBookmarked ? 'Remove line bookmark' : 'Bookmark line'}" class="bookmark-line-btn px-1.5 py-1 text-xs rounded-md transition ${isBookmarked ? 'text-amber-500 dark:text-amber-400' : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'}">${isBookmarked ? '★' : '☆'}</button>
+                        </div>
+                      `;
+                      const peekRowHtml = isPeeked ? `
+                        <tr class="bg-indigo-50/40 dark:bg-indigo-950/25 border-t-0">
+                          <td colspan="${visibleTableCols}" class="px-3 py-2.5 text-xs space-y-1">
+                            <span class="inline-block text-[10px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-0.5">Peek (Chinese → Pinyin → English)</span>
+                            ${!state.showZh ? `<p lang="zh-Hans" class="font-zh font-semibold text-slate-900 dark:text-slate-100 ${sizeClasses.zh}">${escapeHtml(line.zh)}</p>` : ''}
+                            ${!state.showPy ? `<p class="text-indigo-600 dark:text-indigo-300 font-medium ${sizeClasses.py}">${escapeHtml(line.py)}</p>` : ''}
+                            ${!state.showEn ? `<p class="text-slate-600 dark:text-slate-300 ${sizeClasses.en}">${escapeHtml(line.en)}</p>` : ''}
+                          </td>
+                        </tr>
+                      ` : '';
                       return `
                         <tr data-line-key="${key}" class="lyric-line-row cursor-pointer ${rowBg}">
-                          ${state.showZh ? `<td class="py-3 pr-4 font-zh font-medium text-slate-900 dark:text-slate-100 align-top ${sizeClasses.zh}">${isBookmarked ? '<span class="text-amber-500 dark:text-amber-400 mr-1.5">●</span>' : ''}${escapeHtml(line.zh)}</td>` : ''}
+                          ${state.showZh ? `<td lang="zh-Hans" class="py-3 pr-4 font-zh font-medium text-slate-900 dark:text-slate-100 align-top ${sizeClasses.zh}">${isBookmarked ? '<span class="text-amber-500 dark:text-amber-400 mr-1.5">●</span>' : ''}${escapeHtml(line.zh)}</td>` : ''}
                           ${state.showPy ? `<td class="py-3 px-4 text-indigo-700/90 dark:text-indigo-300 align-top ${sizeClasses.py}">${escapeHtml(line.py)}</td>` : ''}
-                          ${state.showEn ? `<td class="py-3 pl-4 text-slate-600 dark:text-slate-300 align-top ${sizeClasses.en}">${escapeHtml(line.en)}</td>` : ''}
+                          ${state.showEn ? `<td class="py-3 px-4 text-slate-600 dark:text-slate-300 align-top ${sizeClasses.en}">${escapeHtml(line.en)}</td>` : ''}
+                          <td class="py-2.5 pl-2 align-top text-right whitespace-nowrap">${actionsHtml}</td>
                         </tr>
+                        ${peekRowHtml}
                       `;
                     }).join('')}
                   </tbody>
@@ -2508,6 +3418,10 @@
                 ${sec.lines.map((line, lIdx) => {
                   const key = `${sIdx}-${lIdx}`;
                   const isBookmarked = bookmarked.has(key);
+                  const isPeeked = anyLayerHidden && state.peekedLines.has(key);
+                  const lineShowZh = state.showZh || isPeeked;
+                  const lineShowPy = state.showPy || isPeeked;
+                  const lineShowEn = state.showEn || isPeeked;
                   const isMatch = q && (
                     (line.zh || '').toLowerCase().includes(q) ||
                     (line.py || '').toLowerCase().includes(q) ||
@@ -2515,18 +3429,29 @@
                   );
                   const cardStyle = isBookmarked
                     ? 'bg-amber-50/80 dark:bg-amber-950/35 border-amber-300 dark:border-amber-500/40'
+                    : isPeeked
+                    ? 'bg-indigo-50/55 dark:bg-indigo-950/35 border-indigo-300/80 dark:border-indigo-500/50 border-dashed'
                     : isMatch
                     ? 'bg-indigo-50/70 dark:bg-indigo-950/45 border-indigo-200 dark:border-indigo-500/40'
                     : 'bg-slate-50/50 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-800/80';
+                  const speakBase = `line-${song.id}-${key}`;
                   return `
-                    <div data-line-key="${key}" class="lyric-line-row cursor-pointer rounded-xl border p-3.5 ${cardStyle}">
-                      <div class="flex items-start justify-between gap-3">
-                        <div class="space-y-1 min-w-0">
-                          ${state.showZh ? `<p class="font-zh font-semibold text-slate-900 dark:text-slate-100 leading-snug ${sizeClasses.zh}">${escapeHtml(line.zh)}</p>` : ''}
-                          ${state.showPy ? `<p class="text-indigo-600 dark:text-indigo-300 font-medium tracking-wide ${sizeClasses.py}">${escapeHtml(line.py)}</p>` : ''}
-                          ${state.showEn ? `<p class="text-slate-600 dark:text-slate-300 leading-relaxed ${sizeClasses.en}">${escapeHtml(line.en)}</p>` : ''}
+                    <div data-line-key="${key}" class="lyric-line-row group/line cursor-pointer rounded-xl border p-3.5 ${cardStyle}">
+                      <div class="flex items-start justify-between gap-2.5">
+                        <div class="space-y-1 min-w-0 flex-1">
+                          ${lineShowZh ? `<p lang="zh-Hans" class="font-zh font-semibold text-slate-900 dark:text-slate-100 leading-snug ${sizeClasses.zh} ${!state.showZh && isPeeked ? 'opacity-90' : ''}">${escapeHtml(line.zh)}</p>` : ''}
+                          ${lineShowPy ? `<p class="text-indigo-600 dark:text-indigo-300 font-medium tracking-wide ${sizeClasses.py} ${!state.showPy && isPeeked ? 'opacity-90' : ''}">${escapeHtml(line.py)}</p>` : ''}
+                          ${lineShowEn ? `<p class="text-slate-600 dark:text-slate-300 leading-relaxed ${sizeClasses.en} ${!state.showEn && isPeeked ? 'opacity-90' : ''}">${escapeHtml(line.en)}</p>` : ''}
+                          ${isPeeked ? '<span class="inline-block text-[10px] font-medium text-indigo-600 dark:text-indigo-400">Peeking — tap again to hide</span>' : ''}
                         </div>
-                        <span class="text-xs shrink-0 mt-0.5 ${isBookmarked ? 'text-amber-500 dark:text-amber-400' : 'text-slate-300 dark:text-slate-600'}" title="Click line to highlight">${isBookmarked ? '★' : '☆'}</span>
+                        <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                          ${speechOk ? `
+                            <button type="button" data-speak-text="${escapeHtml(line.zh)}" data-speak-rate="1" data-speak-id="${escapeHtml(speakBase)}-1" aria-pressed="false" title="Speak Mandarin" aria-label="Speak line in Mandarin" class="speak-line-btn px-1.5 py-1 text-xs rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white dark:hover:bg-slate-800 transition">🔊</button>
+                            <button type="button" data-speak-text="${escapeHtml(line.zh)}" data-speak-rate="0.72" data-speak-id="${escapeHtml(speakBase)}-slow" aria-pressed="false" title="Speak slowly (0.75×)" aria-label="Speak line slowly" class="speak-line-btn hidden sm:inline-flex px-1.5 py-1 text-[10px] font-medium rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white dark:hover:bg-slate-800 transition">0.75×</button>
+                          ` : ''}
+                          <button type="button" data-explain-song-id="${escapeHtml(song.id)}" data-explain-line-key="${key}" title="Ask Gemini to explain this line" aria-label="Ask Gemini to explain this line" class="explain-line-btn px-1.5 py-1 text-xs rounded-lg border border-transparent hover:border-indigo-200 dark:hover:border-indigo-500/40 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/60 transition">✨</button>
+                          <button type="button" data-bookmark-line-key="${key}" aria-pressed="${isBookmarked ? 'true' : 'false'}" title="${isBookmarked ? 'Remove bookmark' : 'Bookmark line for study'}" aria-label="${isBookmarked ? 'Remove line bookmark' : 'Bookmark line'}" class="bookmark-line-btn px-1.5 py-1 text-sm leading-none rounded-lg transition ${isBookmarked ? 'text-amber-500 dark:text-amber-400' : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'}">${isBookmarked ? '★' : '☆'}</button>
+                        </div>
                       </div>
                     </div>
                   `;
@@ -2536,7 +3461,7 @@
           }
 
           return `
-            <section id="section-${sIdx}" class="scroll-mt-24 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">
+            <section id="section-${sIdx}" class="scroll-mt-36 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
               <div class="flex items-center justify-between mb-3.5">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${escapeHtml(sec.name)}</h3>
                 <span class="text-[11px] text-slate-400 dark:text-slate-500">${sec.lines.length} lines</span>
@@ -2554,16 +3479,55 @@
         if (song.lyricist) credits.push(`Lyricist: ${escapeHtml(song.lyricist)}`);
         if (song.composer) credits.push(`Composer: ${escapeHtml(song.composer)}`);
 
+        const topTrackNavHtml = (adj.prev || adj.next) ? `
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-nav-song-id="${adj.prev ? escapeHtml(adj.prev.id) : ''}" ${adj.prev ? '' : 'aria-disabled="true"'} title="${adj.prev ? 'Previous: ' + escapeHtml(adj.prev.titleZh) : 'No previous song'}" class="reader-nav-song-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition shadow-sm ${adj.prev ? 'text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800' : 'text-slate-300 dark:text-slate-700 bg-white/60 dark:bg-slate-900/50 border-slate-200/60 dark:border-slate-800/60 cursor-not-allowed'}">
+              <span>←</span>
+              <span class="hidden sm:inline max-w-[110px] truncate font-zh">${adj.prev ? escapeHtml(adj.prev.titleZh) : 'Prev'}</span>
+            </button>
+            <button type="button" data-nav-song-id="${adj.next ? escapeHtml(adj.next.id) : ''}" ${adj.next ? '' : 'aria-disabled="true"'} title="${adj.next ? 'Next: ' + escapeHtml(adj.next.titleZh) : 'No next song'}" class="reader-nav-song-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition shadow-sm ${adj.next ? 'text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800' : 'text-slate-300 dark:text-slate-700 bg-white/60 dark:bg-slate-900/50 border-slate-200/60 dark:border-slate-800/60 cursor-not-allowed'}">
+              <span class="hidden sm:inline max-w-[110px] truncate font-zh">${adj.next ? escapeHtml(adj.next.titleZh) : 'Next'}</span>
+              <span>→</span>
+            </button>
+          </div>
+        ` : '';
+
+        const bottomTrackNavHtml = (adj.prev || adj.next) ? `
+          <div class="grid grid-cols-2 gap-3">
+            ${adj.prev ? `
+              <button type="button" data-nav-song-id="${escapeHtml(adj.prev.id)}" class="reader-nav-song-btn group flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/60 transition text-left shadow-sm min-w-0">
+                <span class="text-slate-400 group-hover:text-indigo-500 shrink-0">←</span>
+                <div class="min-w-0">
+                  <span class="block text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Previous Song</span>
+                  <span class="block font-zh text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${escapeHtml(adj.prev.titleZh)}</span>
+                  <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(adj.prev.singer)}</span>
+                </div>
+              </button>
+            ` : '<div></div>'}
+            ${adj.next ? `
+              <button type="button" data-nav-song-id="${escapeHtml(adj.next.id)}" class="reader-nav-song-btn group flex items-center justify-end gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/60 transition text-right shadow-sm min-w-0">
+                <div class="min-w-0">
+                  <span class="block text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-500">Next Song</span>
+                  <span class="block font-zh text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${escapeHtml(adj.next.titleZh)}</span>
+                  <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(adj.next.singer)}</span>
+                </div>
+                <span class="text-slate-400 group-hover:text-indigo-500 shrink-0">→</span>
+              </button>
+            ` : '<div></div>'}
+          </div>
+        ` : '';
+
         mainReaderEl.innerHTML = `
-          <div class="max-w-4xl mx-auto space-y-5">
-            <!-- Back to Song Navigation -->
+          <div class="max-w-4xl mx-auto space-y-4 sm:space-y-5 pb-16">
+            <!-- Back & Prev/Next Track Navigation -->
             <div class="flex items-center justify-between gap-2">
               <button id="backToLibraryBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition shadow-sm">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                 </svg>
                 <span>All Songs</span>
               </button>
+              ${topTrackNavHtml}
             </div>
 
             <!-- Song Header Card with Album Cover -->
@@ -2592,7 +3556,7 @@
                       ${(song.tags || []).map((t) => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(t)}</span>`).join('')}
                     </div>
                     <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 font-zh tracking-tight leading-tight">
-                      ${escapeHtml(song.titleZh)}
+                      <span lang="zh-Hans">${escapeHtml(song.titleZh)}</span>
                       <span class="block sm:inline text-slate-500 dark:text-slate-400 font-normal text-base sm:text-xl font-sans sm:ml-1.5 mt-0.5 sm:mt-0">${escapeHtml(song.titleEn)}</span>
                     </h2>
                     ${credits.length > 0 ? `<p class="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-3 gap-y-1 pt-1">${credits.map((c) => `<span>${c}</span>`).join('')}</p>` : ''}
@@ -2606,7 +3570,7 @@
                     ${YT_MUSIC_ICON_SVG}
                     <span>YouTube Music</span>
                   </a>
-                  <button id="readerFavBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition ${song.favorite ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-500/40 text-amber-700 dark:text-amber-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
+                  <button id="readerFavBtn" type="button" aria-pressed="${song.favorite ? 'true' : 'false'}" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border transition ${song.favorite ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-500/40 text-amber-700 dark:text-amber-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
                     <span>${song.favorite ? '★' : '☆'}</span>
                     <span>${song.favorite ? 'Favorited' : 'Favorite'}</span>
                   </button>
@@ -2626,44 +3590,63 @@
                 </div>
               </div>
 
-              <!-- Reading Controls Toolbar -->
-              <div class="relative mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <!-- View Mode -->
-                  <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
-                    <button type="button" data-view="stacked" class="view-btn px-2.5 py-1 text-xs font-medium rounded-md transition ${state.viewMode === 'stacked' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">Study View</button>
-                    <button type="button" data-view="table" class="view-btn px-2.5 py-1 text-xs font-medium rounded-md transition ${state.viewMode === 'table' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">Table View</button>
-                  </div>
-
-                  <!-- Language Layer Toggles -->
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" data-layer="showZh" class="layer-btn px-2.5 py-1 text-xs font-medium rounded-lg border transition ${state.showZh ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'}">中文</button>
-                    <button type="button" data-layer="showPy" class="layer-btn px-2.5 py-1 text-xs font-medium rounded-lg border transition ${state.showPy ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'}">Pinyin</button>
-                    <button type="button" data-layer="showEn" class="layer-btn px-2.5 py-1 text-xs font-medium rounded-lg border transition ${state.showEn ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'}">English</button>
-                  </div>
-                </div>
-
-                <!-- Font Size -->
-                <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5">
-                  <button type="button" data-size="sm" class="size-btn px-2 py-1 text-xs font-medium rounded-md transition ${state.fontSize === 'sm' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400'}">A-</button>
-                  <button type="button" data-size="md" class="size-btn px-2 py-1 text-xs font-medium rounded-md transition ${state.fontSize === 'md' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400'}">A</button>
-                  <button type="button" data-size="lg" class="size-btn px-2 py-1 text-xs font-medium rounded-md transition ${state.fontSize === 'lg' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400'}">A+</button>
-                </div>
-              </div>
-
               <!-- Section Jump Pills -->
               ${sectionPills ? `
-                <div class="relative mt-3 flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1">
+                <div class="relative mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500 mr-1 shrink-0">Jump to:</span>
                   ${sectionPills}
                 </div>
               ` : ''}
             </div>
 
+            <!-- Sticky Reading Controls Toolbar -->
+            <div id="readerToolbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Lyrics reading controls" class="sticky top-[61px] z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-slate-800 px-3 sm:px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <!-- View Mode -->
+                <div role="group" aria-label="Layout mode" class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
+                  <button type="button" data-view="stacked" aria-pressed="${state.viewMode === 'stacked' ? 'true' : 'false'}" class="view-btn px-2.5 py-1 text-xs font-medium rounded-md transition ${state.viewMode === 'stacked' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">Study View</button>
+                  <button type="button" data-view="table" aria-pressed="${state.viewMode === 'table' ? 'true' : 'false'}" class="view-btn px-2.5 py-1 text-xs font-medium rounded-md transition ${state.viewMode === 'table' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}">Table View</button>
+                </div>
+
+                <!-- Language Layer Toggles -->
+                <div role="group" aria-label="Language layers" class="flex items-center gap-1">
+                  <button type="button" data-layer="showZh" aria-pressed="${state.showZh ? 'true' : 'false'}" title="Toggle Simplified Chinese (key 1)" class="layer-btn px-2.5 py-1 text-xs font-medium rounded-lg border transition ${state.showZh ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'}">中文</button>
+                  <button type="button" data-layer="showPy" aria-pressed="${state.showPy ? 'true' : 'false'}" title="Toggle Pinyin (key 2)" class="layer-btn px-2.5 py-1 text-xs font-medium rounded-lg border transition ${state.showPy ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'}">Pinyin</button>
+                  <button type="button" data-layer="showEn" aria-pressed="${state.showEn ? 'true' : 'false'}" title="Toggle English (key 3)" class="layer-btn px-2.5 py-1 text-xs font-medium rounded-lg border transition ${state.showEn ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'}">English</button>
+                </div>
+
+                <!-- Study Presets -->
+                <div role="group" aria-label="Study presets" class="hidden md:inline-flex items-center gap-1 pl-1 border-l border-slate-200 dark:border-slate-700">
+                  <button type="button" data-preset="full" aria-pressed="${activePreset === 'full' ? 'true' : 'false'}" class="preset-btn px-2 py-1 text-[11px] font-medium rounded-md transition ${activePreset === 'full' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}">Full</button>
+                  <button type="button" data-preset="sing" aria-pressed="${activePreset === 'sing' ? 'true' : 'false'}" class="preset-btn px-2 py-1 text-[11px] font-medium rounded-md transition ${activePreset === 'sing' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}">Sing-Along</button>
+                  <button type="button" data-preset="hanzi" aria-pressed="${activePreset === 'hanzi' ? 'true' : 'false'}" class="preset-btn px-2 py-1 text-[11px] font-medium rounded-md transition ${activePreset === 'hanzi' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}">Hanzi Only</button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <!-- Auto-Scroll / Sing-Along Toggle -->
+                <button id="toggleSingAlongBtn" type="button" aria-pressed="${state.singAlongOpen ? 'true' : 'false'}" title="Hands-free auto-scroll & keep screen awake" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border transition ${state.singAlongOpen ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-500/50 text-emerald-700 dark:text-emerald-300' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
+                  <span aria-hidden="true">▶</span>
+                  <span>Auto-Scroll</span>
+                </button>
+
+                <!-- Font Size -->
+                <div role="group" aria-label="Font size" class="inline-flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5">
+                  <button type="button" data-size="sm" aria-pressed="${state.fontSize === 'sm' ? 'true' : 'false'}" class="size-btn px-2 py-1 text-xs font-medium rounded-md transition ${state.fontSize === 'sm' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400'}">A-</button>
+                  <button type="button" data-size="md" aria-pressed="${state.fontSize === 'md' ? 'true' : 'false'}" class="size-btn px-2 py-1 text-xs font-medium rounded-md transition ${state.fontSize === 'md' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400'}">A</button>
+                  <button type="button" data-size="lg" aria-pressed="${state.fontSize === 'lg' ? 'true' : 'false'}" class="size-btn px-2 py-1 text-xs font-medium rounded-md transition ${state.fontSize === 'lg' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400'}">A+</button>
+                </div>
+              </div>
+            </div>
+
             <!-- Tip Bar -->
-            <div class="flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
-              <span>Click any line to highlight &amp; bookmark it for study.</span>
-              <span>${bookmarked.size > 0 ? `${bookmarked.size} line${bookmarked.size === 1 ? '' : 's'} highlighted` : ''}</span>
+            <div class="flex items-center justify-between gap-2 flex-wrap px-1 text-xs text-slate-500 dark:text-slate-400">
+              <span>${anyLayerHidden
+                ? 'Tap any line to <strong>peek</strong> at hidden lyrics · tap ★ to bookmark · 🔊 to listen · ✨ to explain.'
+                : 'Click any line (or ★) to bookmark · 🔊 to hear Mandarin · ✨ to ask Gemini to explain.'}</span>
+              <span class="shrink-0 flex items-center gap-2">
+                ${bookmarked.size > 0 ? `<button type="button" id="readerOpenSavedBtn" class="text-amber-600 dark:text-amber-400 font-medium hover:underline">★ ${bookmarked.size} saved</button>` : ''}
+              </span>
             </div>
 
             <!-- Lyrics Sections -->
@@ -2671,10 +3654,30 @@
               ${sectionsHtml}
             </div>
 
+            <!-- Bottom Prev / Next Track Strip -->
+            ${bottomTrackNavHtml}
+
             <!-- Related Song Recommendations -->
             ${buildRelatedStripHtml(song)}
           </div>
         `;
+
+        initToolbarKeyboardFallback(document.getElementById('readerToolbar'));
+        updateSingAlongUI();
+        updateSpeakingIndicators();
+
+        if (state.pendingScrollLineKey) {
+          const targetKey = state.pendingScrollLineKey;
+          state.pendingScrollLineKey = null;
+          requestAnimationFrame(() => {
+            const targetEl = mainReaderEl.querySelector(`[data-line-key="${targetKey}"]`);
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              targetEl.classList.add('lyric-jump-pulse');
+              setTimeout(() => targetEl.classList.remove('lyric-jump-pulse'), 1600);
+            }
+          });
+        }
       }
 
       function renderAll() {
@@ -2833,7 +3836,7 @@
 
       function goHome(targetLayout) {
         if (targetLayout) state.homeLayout = targetLayout;
-        else if (state.homeLayout === 'discover') state.homeLayout = 'grid';
+        else if (state.homeLayout === 'discover' || state.homeLayout === 'saved') state.homeLayout = 'grid';
         setSelectedSong(null);
         closeSidebar();
         renderAll();
@@ -2850,19 +3853,64 @@
         renderAll();
       }
 
+      function toggleBookmarkLine(song, key) {
+        if (!song || !key) return;
+        if (!Array.isArray(song.bookmarkedLines)) song.bookmarkedLines = [];
+        const idx = song.bookmarkedLines.indexOf(key);
+        if (idx >= 0) {
+          song.bookmarkedLines.splice(idx, 1);
+        } else {
+          song.bookmarkedLines.push(key);
+        }
+        saveSongs(state.songs);
+      }
+
+      function openExplainForLine(songId, lineKey) {
+        const targetSong = state.songs.find((s) => s.id === songId);
+        if (!targetSong || !lineKey) return;
+        const parts = String(lineKey).split('-');
+        const sec = targetSong.sections && targetSong.sections[Number(parts[0])];
+        const line = sec && sec.lines && sec.lines[Number(parts[1])];
+        if (!line) return;
+        openAskGeminiModal('', '', 'explain', { song: targetSong, line });
+      }
+
+      function stepFlashcard(delta) {
+        const items = getFilteredSavedLines();
+        if (items.length === 0) return;
+        stopSpeech();
+        state.flashcardIndex = (state.flashcardIndex + delta + items.length) % items.length;
+        state.flashcardRevealed = false;
+        renderHome();
+      }
+
       // Navigation & Global Event Listeners
       window.addEventListener('popstate', () => {
-        state.selectedSongId = readSongIdFromHash();
+        setSelectedSong(readSongIdFromHash(), false);
         renderAll();
       });
 
       brandHomeBtn.addEventListener('click', () => goHome('grid'));
       sidebarHomeBtn.addEventListener('click', () => goHome('grid'));
       sidebarDiscoverBtn.addEventListener('click', () => goHome('discover'));
+      if (sidebarSavedLinesBtn) {
+        sidebarSavedLinesBtn.addEventListener('click', () => goHome('saved'));
+      }
       clearSidebarAlbumBtn.addEventListener('click', () => {
         state.selectedAlbum = 'ALL';
         renderAll();
       });
+
+      // Sing-Along Floating Bar Listeners
+      singAlongPlayBtn.addEventListener('click', () => {
+        if (state.singAlongPlaying) pauseSingAlong();
+        else startSingAlong();
+      });
+      singAlongSpeedRange.addEventListener('input', (e) => {
+        state.singAlongSpeed = Number(e.target.value) || 34;
+        updateSingAlongUI();
+      });
+      closeSingAlongBtn.addEventListener('click', closeSingAlongBar);
 
       // Ask Gemini Modal Listeners
       askGeminiBtn.addEventListener('click', () => openAskGeminiModal('', '', 'song'));
@@ -2965,6 +4013,9 @@
       openGeminiWithPromptLink.addEventListener('click', () => {
         const promptText = geminiPromptTextarea.value.trim() || buildGeminiPrompt(geminiSongInput.value, geminiSingerInput.value);
         copySyncBeforeNavigate(promptText);
+        if (state.geminiRequestMode === 'song' || state.geminiRequestMode === 'album' || state.geminiRequestMode === 'fix') {
+          state.pendingSyncAfterGemini = true;
+        }
         showToast('Prompt copied! Tap Paste in Gemini chat.');
         closeAskGeminiModal();
       });
@@ -3058,11 +4109,11 @@
           setSelectedSong(card.getAttribute('data-song-id'));
           closeSidebar();
           renderAll();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (!state.pendingScrollLineKey) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       });
 
-      // Main Content Delegated Input/Change Events (Home Search & Sort)
+      // Main Content Delegated Input/Change Events (Home Search, Sort, Album, Saved Song Filter)
       mainReaderEl.addEventListener('input', (e) => {
         if (e.target && e.target.id === 'homeSearchInput') {
           state.searchQuery = e.target.value;
@@ -3080,13 +4131,150 @@
         } else if (e.target && e.target.id === 'homeAlbumSelect') {
           state.selectedAlbum = e.target.value;
           renderAll();
+        } else if (e.target && e.target.id === 'savedSongFilterSelect') {
+          state.savedSongFilter = e.target.value || 'ALL';
+          state.flashcardIndex = 0;
+          state.flashcardRevealed = false;
+          renderHome();
         }
       });
 
-      // Main Content Delegated Click Events (Home + Reader)
+      // Main Content Delegated Click Events (Home + Saved Lines + Reader)
       mainReaderEl.addEventListener('click', (e) => {
+        // Line-level TTS speak button (works in Reader and Saved Lines)
+        const speakBtn = e.target.closest('.speak-line-btn');
+        if (speakBtn) {
+          e.stopPropagation();
+          speakChineseLine(
+            speakBtn.getAttribute('data-speak-text') || '',
+            Number(speakBtn.getAttribute('data-speak-rate')) || 1,
+            speakBtn.getAttribute('data-speak-id') || ''
+          );
+          return;
+        }
+
+        // Line-level Ask Gemini Explain button (works in Reader and Saved Lines)
+        const explainBtn = e.target.closest('.explain-line-btn');
+        if (explainBtn) {
+          e.stopPropagation();
+          openExplainForLine(
+            explainBtn.getAttribute('data-explain-song-id') || '',
+            explainBtn.getAttribute('data-explain-line-key') || ''
+          );
+          return;
+        }
+
         if (e.target.closest('#backToLibraryBtn')) {
           goHome();
+          return;
+        }
+
+        const navSongBtn = e.target.closest('.reader-nav-song-btn');
+        if (navSongBtn) {
+          if (navSongBtn.getAttribute('aria-disabled') === 'true') return;
+          const targetId = navSongBtn.getAttribute('data-nav-song-id');
+          if (targetId) {
+            setSelectedSong(targetId);
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
+
+        // Saved Lines & Flashcards controls
+        if (e.target.closest('#savedBrowseSongsBtn')) {
+          goHome('grid');
+          return;
+        }
+
+        const savedModeBtn = e.target.closest('.saved-mode-btn');
+        if (savedModeBtn) {
+          state.savedViewMode = savedModeBtn.getAttribute('data-saved-mode') === 'flashcards' ? 'flashcards' : 'list';
+          state.flashcardRevealed = false;
+          stopSpeech();
+          renderHome();
+          return;
+        }
+
+        const fcModeBtn = e.target.closest('.fc-mode-btn');
+        if (fcModeBtn) {
+          const m = fcModeBtn.getAttribute('data-fc-mode');
+          state.flashcardRevealMode = (m === 'english' || m === 'all') ? m : 'hanzi';
+          state.flashcardRevealed = false;
+          renderHome();
+          return;
+        }
+
+        if (e.target.closest('#shuffleFlashcardsBtn')) {
+          state.flashcardOrderSeed += 1;
+          state.flashcardIndex = 0;
+          state.flashcardRevealed = false;
+          stopSpeech();
+          renderHome();
+          showToast('Shuffled flashcard deck');
+          return;
+        }
+
+        if (e.target.closest('#flashcardBody') || e.target.closest('#flashcardRevealBtn')) {
+          if (state.flashcardRevealMode !== 'all') {
+            state.flashcardRevealed = !state.flashcardRevealed;
+            renderHome();
+          }
+          return;
+        }
+
+        if (e.target.closest('#flashcardPrevBtn')) {
+          stepFlashcard(-1);
+          return;
+        }
+
+        if (e.target.closest('#flashcardNextBtn')) {
+          stepFlashcard(1);
+          return;
+        }
+
+        const savedJumpBtn = e.target.closest('.saved-jump-btn');
+        if (savedJumpBtn) {
+          const sid = savedJumpBtn.getAttribute('data-jump-song-id');
+          const lkey = savedJumpBtn.getAttribute('data-jump-line-key');
+          if (sid) {
+            setSelectedSong(sid, true, lkey || null);
+            renderAll();
+          }
+          return;
+        }
+
+        const unsaveBtn = e.target.closest('.unsave-line-btn');
+        if (unsaveBtn) {
+          e.stopPropagation();
+          const sid = unsaveBtn.getAttribute('data-unsave-song-id');
+          const lkey = unsaveBtn.getAttribute('data-unsave-line-key');
+          const targetSong = state.songs.find((s) => s.id === sid);
+          if (targetSong && lkey) {
+            toggleBookmarkLine(targetSong, lkey);
+            state.flashcardRevealed = false;
+            renderAll();
+            showToast('Removed line from Saved Lines');
+          }
+          return;
+        }
+
+        // Recently Viewed strip actions
+        if (e.target.closest('#clearRecentSongsBtn')) {
+          state.recentSongIds = [];
+          saveRecentSongs([]);
+          renderHome();
+          return;
+        }
+
+        const recentPill = e.target.closest('.recent-song-pill');
+        if (recentPill) {
+          const sid = recentPill.getAttribute('data-recent-song-id');
+          if (sid) {
+            setSelectedSong(sid);
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
           return;
         }
 
@@ -3147,7 +4335,7 @@
         const layoutBtn = e.target.closest('.home-layout-btn');
         if (layoutBtn) {
           const rawLayout = layoutBtn.getAttribute('data-home-layout');
-          const targetLayout = (rawLayout === 'albums' || rawLayout === 'discover') ? rawLayout : 'grid';
+          const targetLayout = (rawLayout === 'albums' || rawLayout === 'discover' || rawLayout === 'saved') ? rawLayout : 'grid';
           if (targetLayout === 'albums' && state.homeLayout === 'albums' && state.selectedAlbum !== 'ALL') {
             state.selectedAlbum = 'ALL';
             renderAll();
@@ -3236,12 +4424,23 @@
         if (homeCard) {
           setSelectedSong(homeCard.getAttribute('data-song-id'));
           renderAll();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (!state.pendingScrollLineKey) window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
 
         const song = state.songs.find((s) => s.id === state.selectedSongId);
         if (!song) return;
+
+        if (e.target.closest('#readerOpenSavedBtn')) {
+          state.savedSongFilter = song.id;
+          goHome('saved');
+          return;
+        }
+
+        if (e.target.closest('#toggleSingAlongBtn')) {
+          openSingAlongBar();
+          return;
+        }
 
         if (e.target.closest('#readerFavBtn')) {
           song.favorite = !song.favorite;
@@ -3277,6 +4476,27 @@
           return;
         }
 
+        const presetBtn = e.target.closest('.preset-btn');
+        if (presetBtn) {
+          const preset = presetBtn.getAttribute('data-preset');
+          if (preset === 'sing') {
+            state.showZh = true;
+            state.showPy = true;
+            state.showEn = false;
+          } else if (preset === 'hanzi') {
+            state.showZh = true;
+            state.showPy = false;
+            state.showEn = false;
+          } else {
+            state.showZh = true;
+            state.showPy = true;
+            state.showEn = true;
+          }
+          state.peekedLines = new Set();
+          renderReader();
+          return;
+        }
+
         const layerBtn = e.target.closest('.layer-btn');
         if (layerBtn) {
           const key = layerBtn.getAttribute('data-layer');
@@ -3287,6 +4507,9 @@
             return;
           }
           state[key] = next;
+          if (state.showZh && state.showPy && state.showEn) {
+            state.peekedLines = new Set();
+          }
           renderReader();
           return;
         }
@@ -3298,18 +4521,34 @@
           return;
         }
 
+        // Dedicated bookmark button on each lyric line
+        const bmBtn = e.target.closest('.bookmark-line-btn');
+        if (bmBtn) {
+          e.stopPropagation();
+          const key = bmBtn.getAttribute('data-bookmark-line-key');
+          toggleBookmarkLine(song, key);
+          renderSidebar();
+          renderReader();
+          return;
+        }
+
+        // Clicking lyric line body: Tap-to-Peek when a layer is hidden, otherwise bookmark
         const lineEl = e.target.closest('[data-line-key]');
         if (lineEl) {
           const key = lineEl.getAttribute('data-line-key');
-          if (!Array.isArray(song.bookmarkedLines)) song.bookmarkedLines = [];
-          const idx = song.bookmarkedLines.indexOf(key);
-          if (idx >= 0) {
-            song.bookmarkedLines.splice(idx, 1);
+          const anyHidden = !state.showZh || !state.showPy || !state.showEn;
+          if (anyHidden) {
+            if (state.peekedLines.has(key)) {
+              state.peekedLines.delete(key);
+            } else {
+              state.peekedLines.add(key);
+            }
+            renderReader();
           } else {
-            song.bookmarkedLines.push(key);
+            toggleBookmarkLine(song, key);
+            renderSidebar();
+            renderReader();
           }
-          saveSongs(state.songs);
-          renderReader();
         }
       });
 
@@ -3381,6 +4620,7 @@
             ytMusicUrl,
             tags,
             favorite: false,
+            _manual: true,
             createdAt: Date.now(),
             bookmarkedLines: [],
             sections
@@ -3404,8 +4644,11 @@
       });
       confirmDeleteBtn.addEventListener('click', () => {
         if (!state.pendingDeleteId) return;
-        state.songs = state.songs.filter((s) => s.id !== state.pendingDeleteId);
-        if (state.selectedSongId === state.pendingDeleteId) {
+        const removedId = state.pendingDeleteId;
+        state.songs = state.songs.filter((s) => s.id !== removedId);
+        state.recentSongIds = state.recentSongIds.filter((id) => id !== removedId);
+        saveRecentSongs(state.recentSongIds);
+        if (state.selectedSongId === removedId) {
           setSelectedSong(null);
         }
         saveSongs(state.songs);
@@ -3414,18 +4657,126 @@
         showToast('Song removed from library');
       });
 
-      // Escape key closes open modals
+      function isAnyModalOpen() {
+        return (
+          !askGeminiModal.classList.contains('hidden') ||
+          !artistModal.classList.contains('hidden') ||
+          !songModal.classList.contains('hidden') ||
+          !deleteModal.classList.contains('hidden') ||
+          !syncModal.classList.contains('hidden')
+        );
+      }
+
+      // Keyboard Shortcuts (Escape, / search, ←/→ track or flashcard, 1/2/3 layers, Space flip/scroll)
       document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        closeAskGeminiModal();
-        closeArtistModal();
-        closeSongModal();
-        closeDeleteModal();
-        syncModal.classList.add('hidden');
-        syncModal.classList.remove('flex');
+        if (e.key === 'Escape') {
+          if (isAnyModalOpen()) {
+            closeAskGeminiModal();
+            closeArtistModal();
+            closeSongModal();
+            closeDeleteModal();
+            syncModal.classList.add('hidden');
+            syncModal.classList.remove('flex');
+          } else {
+            if (state.singAlongOpen) closeSingAlongBar();
+            if (state.speakingLineKey) stopSpeech();
+          }
+          return;
+        }
+
+        if (isAnyModalOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
+          return;
+        }
+
+        // `/` focuses search
+        if (e.key === '/') {
+          e.preventDefault();
+          const homeSearch = document.getElementById('homeSearchInput');
+          if (!state.selectedSongId && homeSearch && !homeSearch.closest('.hidden')) {
+            homeSearch.focus();
+            homeSearch.select();
+          } else {
+            if (isDesktopViewport() && state.sidebarCollapsed) {
+              state.sidebarCollapsed = false;
+              saveSidebarCollapsed(false);
+              applyDesktopSidebarState();
+            } else if (!isDesktopViewport()) {
+              openSidebar();
+            }
+            searchInput.focus();
+            searchInput.select();
+          }
+          return;
+        }
+
+        // Flashcard shortcuts when on Saved Lines → Flashcards
+        if (!state.selectedSongId && state.homeLayout === 'saved' && state.savedViewMode === 'flashcards') {
+          if (e.key === ' ') {
+            if (state.flashcardRevealMode !== 'all') {
+              e.preventDefault();
+              state.flashcardRevealed = !state.flashcardRevealed;
+              renderHome();
+            }
+            return;
+          }
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            stepFlashcard(-1);
+            return;
+          }
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            stepFlashcard(1);
+            return;
+          }
+          return;
+        }
+
+        // Song Reader shortcuts
+        if (state.selectedSongId) {
+          const inToolbar = e.target && e.target.closest && e.target.closest('[role="toolbar"]');
+          if (!inToolbar && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            const currentSong = state.songs.find((s) => s.id === state.selectedSongId);
+            if (currentSong) {
+              const adj = getAdjacentSongs(currentSong);
+              const nextTarget = e.key === 'ArrowLeft' ? adj.prev : adj.next;
+              if (nextTarget) {
+                e.preventDefault();
+                setSelectedSong(nextTarget.id);
+                renderAll();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }
+            return;
+          }
+          if (e.key === '1' || e.key === '2' || e.key === '3') {
+            const layerMap = { '1': 'showZh', '2': 'showPy', '3': 'showEn' };
+            const layerKey = layerMap[e.key];
+            const next = !state[layerKey];
+            const remaining = ['showZh', 'showPy', 'showEn'].filter((k) => (k === layerKey ? next : state[k]));
+            if (remaining.length === 0) {
+              showToast('Keep at least one language visible');
+              return;
+            }
+            state[layerKey] = next;
+            if (state.showZh && state.showPy && state.showEn) state.peekedLines = new Set();
+            renderReader();
+            return;
+          }
+          if (e.key === ' ' && state.singAlongOpen && tag !== 'BUTTON' && tag !== 'A') {
+            e.preventDefault();
+            if (state.singAlongPlaying) pauseSingAlong();
+            else startSingAlong();
+          }
+        }
       });
 
       appsScriptPreview.textContent = APPS_SCRIPT_CODE;
+      if (syncMirrorDeletionsCheckbox) {
+        syncMirrorDeletionsCheckbox.checked = state.syncMirrorDeletions;
+      }
 
       function updateSyncDot(status) {
         syncDot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
@@ -3439,6 +4790,13 @@
           status === 'syncing' ? 'Syncing...' :
           status === 'error' ? 'Sync Error' :
           'Sheet Sync';
+        if (quickSyncBtn) {
+          quickSyncBtn.classList.toggle('hidden', !state.syncUrl);
+          quickSyncBtn.setAttribute('aria-disabled', status === 'syncing' ? 'true' : 'false');
+        }
+        if (quickSyncIcon) {
+          quickSyncIcon.classList.toggle('animate-spin', status === 'syncing');
+        }
       }
 
       function fetchViaJsonp(url) {
@@ -3468,59 +4826,154 @@
         });
       }
 
-      function applySyncedSongs(remoteSongs, silent) {
+      function applySyncedSongs(remoteSongs, silent, opts) {
         if (!Array.isArray(remoteSongs)) throw new Error('Expected JSON array');
+        const options = opts || {};
         const localMap = new Map(state.songs.map((item) => [item.id, item]));
+        const addedSongs = [];
+
         const merged = remoteSongs.map((rs) => {
           const prev = localMap.get(rs.id);
+          if (!prev) addedSongs.push(rs);
           return {
             ...rs,
+            _fromSheet: true,
             coverUrl: (rs.coverUrl && rs.coverUrl.trim()) || (prev && prev.coverUrl) || '',
             ytMusicUrl: (rs.ytMusicUrl && rs.ytMusicUrl.trim()) || (prev && prev.ytMusicUrl) || '',
             favorite: prev ? prev.favorite : Boolean(rs.favorite),
             bookmarkedLines: prev && Array.isArray(prev.bookmarkedLines) ? prev.bookmarkedLines : []
           };
         });
+
         const remoteIds = new Set(remoteSongs.map((r) => r.id));
+        let removedCount = 0;
         state.songs.forEach((ls) => {
-          if (!remoteIds.has(ls.id)) merged.push(ls);
+          if (remoteIds.has(ls.id)) return;
+          const isManual = Boolean(ls._manual) || String(ls.id || '').startsWith('song-');
+          const isBuiltin = BUILTIN_SONG_IDS.has(ls.id);
+          if (isManual || !state.syncMirrorDeletions || remoteSongs.length === 0) {
+            merged.push(ls);
+          } else if (isBuiltin && !ls._fromSheet) {
+            merged.push(ls);
+          } else {
+            removedCount += 1;
+          }
         });
+
         if (merged.length > 0) {
           state.songs = merged;
-          if (state.selectedSongId && !state.songs.some((item) => item.id === state.selectedSongId)) {
+          const validIds = new Set(state.songs.map((s) => s.id));
+          state.recentSongIds = state.recentSongIds.filter((id) => validIds.has(id));
+          saveRecentSongs(state.recentSongIds);
+          if (state.selectedSongId && !validIds.has(state.selectedSongId)) {
             setSelectedSong(null, false);
           }
           saveSongs(state.songs);
           renderAll();
         }
+
+        state.lastSyncAt = Date.now();
         const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         updateSyncDot('synced');
-        syncStatusText.textContent = `Synced ${remoteSongs.length} song(s) from Google Sheet at ${nowStr}.`;
-        if (!silent) showToast(`Synced ${remoteSongs.length} song(s) from Google Sheet`);
+        const cleanupNote = removedCount > 0 ? ` · cleaned ${removedCount} removed` : '';
+        syncStatusText.textContent = `Synced ${remoteSongs.length} song(s) from Google Sheet at ${nowStr}${cleanupNote}.`;
+
+        if (options.announceNew && addedSongs.length > 0) {
+          if (addedSongs.length === 1) {
+            const newest = addedSongs[0];
+            showToast(`Synced new song: ${newest.titleZh}`, 'View', () => {
+              setSelectedSong(newest.id);
+              renderAll();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          } else {
+            showToast(`Synced ${addedSongs.length} new songs from Google Sheet`, 'View', () => {
+              goHome('grid');
+            });
+          }
+        } else if (!silent) {
+          if (addedSongs.length === 1) {
+            const newest = addedSongs[0];
+            showToast(`Synced ${remoteSongs.length} song(s) (+1 new: ${newest.titleZh})`, 'View', () => {
+              setSelectedSong(newest.id);
+              renderAll();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          } else {
+            showToast(`Synced ${remoteSongs.length} song(s) from Google Sheet`);
+          }
+        }
       }
 
-      async function syncFromGoogleSheet(silent) {
+      async function syncFromGoogleSheet(silent, opts) {
         if (!state.syncUrl) {
           updateSyncDot('idle');
           return;
         }
+        if (state.isSyncing) return;
+        state.isSyncing = true;
         updateSyncDot('syncing');
         syncStatusText.textContent = 'Syncing with Google Sheet...';
         try {
           const res = await fetch(state.syncUrl, { method: 'GET', redirect: 'follow' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const remoteSongs = await res.json();
-          applySyncedSongs(remoteSongs, silent);
+          applySyncedSongs(remoteSongs, silent, opts);
         } catch (fetchErr) {
           try {
             const remoteSongs = await fetchViaJsonp(state.syncUrl);
-            applySyncedSongs(remoteSongs, silent);
+            applySyncedSongs(remoteSongs, silent, opts);
           } catch (jsonpErr) {
             updateSyncDot('error');
             syncStatusText.textContent = 'Sync blocked or invalid URL. Click "Test URL ↗" to verify it returns JSON, and make sure you are opening this app from GitHub Pages (not inside the chat preview).';
             if (!silent) showToast('Sync failed — click Test URL to check');
           }
+        } finally {
+          state.isSyncing = false;
         }
+      }
+
+      // Auto-sync on tab return (especially after asking Gemini) & re-acquire Wake Lock
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        if (state.singAlongPlaying && state.singAlongOpen) {
+          requestWakeLock();
+        }
+        if (!state.syncUrl || state.isSyncing) return;
+        const stale = (Date.now() - state.lastSyncAt) > 90000;
+        if (state.pendingSyncAfterGemini || stale) {
+          const fromGemini = state.pendingSyncAfterGemini;
+          state.pendingSyncAfterGemini = false;
+          syncFromGoogleSheet(true, { announceNew: true, fromGemini });
+        }
+      });
+
+      if (quickSyncBtn) {
+        quickSyncBtn.addEventListener('click', () => {
+          if (quickSyncBtn.getAttribute('aria-disabled') === 'true') return;
+          syncFromGoogleSheet(false, { announceNew: true });
+        });
+      }
+
+      if (copySyncSetupLinkBtn) {
+        copySyncSetupLinkBtn.addEventListener('click', () => {
+          const url = syncUrlInput.value.trim() || state.syncUrl;
+          if (!url || !url.startsWith('https://')) {
+            showToast('Paste your https://script.google.com/.../exec URL first');
+            return;
+          }
+          const base = window.location.origin + window.location.pathname;
+          const setupLink = `${base}?sync=${encodeURIComponent(url)}`;
+          copyToClipboard(setupLink, 'Copied 1-tap Sync Setup Link for your other devices!');
+        });
+      }
+
+      if (syncMirrorDeletionsCheckbox) {
+        syncMirrorDeletionsCheckbox.addEventListener('change', (e) => {
+          state.syncMirrorDeletions = Boolean(e.target.checked);
+          saveSyncMirrorSetting(state.syncMirrorDeletions);
+          showToast(state.syncMirrorDeletions ? 'Will clean up songs removed from Google Sheet' : 'Will keep previously synced songs locally');
+        });
       }
 
       testSyncUrlBtn.addEventListener('click', () => {
@@ -3535,6 +4988,7 @@
       syncSettingsBtn.addEventListener('click', () => {
         closeSidebar();
         syncUrlInput.value = state.syncUrl || '';
+        if (syncMirrorDeletionsCheckbox) syncMirrorDeletionsCheckbox.checked = state.syncMirrorDeletions;
         syncModal.classList.remove('hidden');
         syncModal.classList.add('flex');
       });
@@ -3559,7 +5013,7 @@
         }
         state.syncUrl = url;
         saveSyncUrl(url);
-        syncFromGoogleSheet(false);
+        syncFromGoogleSheet(false, { announceNew: true });
       });
 
       clearSyncUrlBtn.addEventListener('click', () => {
@@ -3577,9 +5031,15 @@
 
       applyTheme();
       applyDesktopSidebarState();
+      updateSyncDot(state.syncUrl ? 'idle' : 'idle');
       renderAll();
       if (state.syncUrl) {
-        syncFromGoogleSheet(true);
+        if (querySyncUrl) {
+          showToast('Connected Google Sheet from setup link — syncing...');
+          syncFromGoogleSheet(false, { announceNew: true });
+        } else {
+          syncFromGoogleSheet(true, { announceNew: true });
+        }
       }
     })();
   </script>
